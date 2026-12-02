@@ -45,6 +45,7 @@ function loadFirst(urls,test,cb){
   .masthead .brandlogo svg{width:100%;height:100%;display:block}
   .masthead .brandtext{min-width:0}
   .masthead .byline{margin:6px 0 0;font-size:12px;color:var(--gold);font-weight:700;letter-spacing:.4px}
+  .masthead .vertag{display:inline-block;margin-left:8px;padding:1px 8px;border:1px solid var(--gold);border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.3px;color:var(--paper);background:rgba(179,137,47,.25);vertical-align:1px}
   @media (max-width:600px){.masthead .brandlogo{width:52px;height:52px}}
   .masthead h1{font-family:var(--serif);font-size:27px;margin:0;font-weight:600;letter-spacing:.2px}
   .masthead p{margin:5px 0 0;font-size:13px;color:#c9c3b4;max-width:75ch}
@@ -276,7 +277,7 @@ function loadFirst(urls,test,cb){
     </span>
     <div class="brandtext">
       <h1>Topsheet &amp; Receipt Organiser</h1>
-      <p class="byline">Created by Hyman Tang</p>
+      <p class="byline">Created by Hyman Tang <span id="verTag" class="vertag">v2.1</span></p>
     </div>
   </div>
 </header>
@@ -369,9 +370,22 @@ function loadFirst(urls,test,cb){
   <section class="panel" data-panel="2">
     <div class="row">
       <div class="card">
-        <h2>Topsheets PDF</h2>
-        <details class="help"><summary>Tips</summary><p style="margin:6px 0 0">The mail-merged topsheet document, one topsheet per page.</p></details>
-        <div class="filedrop" id="dropTop"><strong>Drop topsheets PDF</strong><br>or click to choose</div>
+        <h2>Topsheets</h2>
+        <details class="help"><summary>Tips</summary><p style="margin:6px 0 0"><b>Create from AutoEntry data</b> fills your blank topsheet form with each AutoEntry item (one per item, in statement order). Upload the blank form once; it's remembered next time. Or drop a mail-merged topsheets PDF as before.</p></details>
+        <div class="btnrow" style="margin-top:4px">
+          <button class="btn go" id="genTops">Create topsheets from AutoEntry data</button>
+          <span id="tplInfo" class="legend"></span>
+        </div>
+        <div class="filedrop" id="dropTpl" style="padding:12px;margin-top:8px"><strong>Blank topsheet form (PDF)</strong><br>drop or click to choose</div>
+        <details class="help" style="margin-top:8px"><summary>Advanced: nudge text position</summary>
+          <div class="btnrow" style="margin-top:6px;gap:14px">
+            <label class="legend">Right/left (pt) <input id="tplDx" type="text" value="0" style="width:60px"></label>
+            <label class="legend">Up/down (pt) <input id="tplDy" type="text" value="0" style="width:60px"></label>
+          </div>
+          <p class="legend" style="margin:4px 0 0">Positive moves the text right / up. Press Create again to apply.</p>
+        </details>
+        <p class="legend" style="margin:12px 0 6px;text-align:center">— or —</p>
+        <div class="filedrop" id="dropTop"><strong>Drop mail-merged topsheets PDF</strong><br>or click to choose</div>
         <div id="topInfo" class="legend"></div>
       </div>
       <div class="card">
@@ -420,8 +434,16 @@ function loadFirst(urls,test,cb){
   <section class="panel" data-panel="4">
     <div class="card">
       <h2>Export print-ready PDF</h2>
-      <details class="help"><summary>Tips</summary><p style="margin:6px 0 0">Each topsheet followed by its matched receipt page(s), in order.</p></details>
+      <details class="help"><summary>Tips</summary><p style="margin:6px 0 0">Each topsheet followed by its matched receipt page(s), in order. With the approval page on, a schedule of every item (with count and total) and one signature block go at the front, ready for the director to e-sign once.</p></details>
       <div class="kpis" id="expKpis"></div>
+      <div class="apprbox" style="margin:10px 0 4px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#fbf9f3">
+        <label style="display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer"><input type="checkbox" id="apprOn" checked> Add director approval page at the front</label>
+        <div class="btnrow" style="margin-top:8px;gap:12px">
+          <label class="legend">Name<br><input id="apprName" type="text" placeholder="Director's name" style="width:200px"></label>
+          <label class="legend">Title<br><input id="apprTitle" type="text" value="Director of Operations" style="width:200px"></label>
+          <label class="legend">Organisation<br><input id="apprOrg" type="text" value="St Mary's London" style="width:180px"></label>
+        </div>
+      </div>
       <div class="btnrow"><button class="btn go" id="doExport">Build &amp; download merged PDF</button><span id="expMsg"></span></div>
       <div id="expWarn"></div>
     </div>
@@ -498,11 +520,14 @@ const S={sequence:[],aeRows:[],top:null,rec:null,topPages:[],recPages:[],matches
 /* dbg() is a no-op in the shipped build (diagnostics removed). Kept as a stub so
    the scattered dbg(...) calls remain harmless. */
 function dbg(){}
-/* Surface any JS error on screen (no console needed) + a build stamp. */
-const BUILD='build 2026-09-16d (FX fallback tolerance tightened to £1 / 0.5%)';
+/* Surface any JS error on screen (no console needed) + the version label. */
+const VERSION='v2.1';
+const VERSION_DATE='2 December 2026';
+const BUILD='Version '+VERSION+' ('+VERSION_DATE+')';
 window.addEventListener('error',e=>{try{const w=document.getElementById('libWarn');if(w){w.style.display='block';w.innerHTML='Script error: '+esc(e.message)+' — at '+esc((e.filename||'').split('/').pop())+':'+e.lineno+'. Tell me this message and I will fix it.';}}catch(_){}});
 window.addEventListener('DOMContentLoaded',()=>{
   const f=document.querySelector('.foot');if(f)f.innerHTML+=' · '+BUILD;
+  const v=document.getElementById('verTag');if(v){v.textContent=VERSION;v.title='Version '+VERSION+' — updated '+VERSION_DATE;}
 });
 
 /* ---- step nav ---- */
@@ -872,13 +897,17 @@ function renderTopsheetCard(f,w,h){
   return c.toDataURL('image/jpeg',0.85);
 }
 
-wireDrop(document.getElementById('dropTop'),async f=>{
+/* Load a topsheets PDF (uploaded OR generated) into the tool. `exactFields`, when
+   given, is one field set per page from the AutoEntry data — used instead of
+   reading text back off the page, so generated topsheets are 100% exact. */
+async function loadTopsheetsBytes(bytes,name,exactFields){
   document.getElementById('topInfo').innerHTML='<span class="tag">reading…</span>';
   try{
-    const bytes=await readFile(f);S.topBytes=bytes;S.top=await loadPdf(bytes);
-    S.topPages=S.top.pages.map((pg,i)=>({i,num:pg.num,text:pg.text,fields:parseTopsheet(pg.text),thumb:null}));
+    S.topBytes=bytes;S.top=await loadPdf(bytes);
+    S.topPages=S.top.pages.map((pg,i)=>({i,num:pg.num,text:pg.text,fields:(exactFields&&exactFields[i])?exactFields[i]:parseTopsheet(pg.text),thumb:null}));
+    S._generatedTops=!!exactFields;
     S.order=null;S.unplaced=new Set();   // fresh topsheets → reset print order
-    document.getElementById('topInfo').innerHTML=`<span class="tag ok">${S.topPages.length} pages</span> ${esc(f.name)} <span class="legend">building previews…</span>`;
+    document.getElementById('topInfo').innerHTML=`<span class="tag ok">${S.topPages.length} pages</span> ${esc(name)} <span class="legend">building previews…</span>`;
     // Topsheet fonts often won't paint in-browser (renders as lines only), but the
     // text extracts cleanly — so draw a synthesised, always-legible card instead.
     let carded=0,failed=0;
@@ -887,13 +916,106 @@ wireDrop(document.getElementById('dropTop'),async f=>{
       catch(e){ failed++; S.topPages[i].thumb=null; }
     }
     const gotText=S.topPages.filter(p=>(p.text||'').trim().length>3).length;
-    let note=`preview drawn from text — ${carded} cards`;
+    let note=exactFields?`created from AutoEntry data — ${carded} topsheets`:`preview drawn from text — ${carded} cards`;
     if(failed) note+=`, ${failed} failed`;
-    if(gotText===0) note=`⚠ no text could be extracted from this PDF — the cards will be blank. This PDF likely has no text layer (scanned/flattened image).`;
-    document.getElementById('topInfo').innerHTML=`<span class="tag ${gotText? 'ok':'bad'}">${S.topPages.length} pages</span> ${esc(f.name)} <span class="legend">${note}</span>`;
+    if(gotText===0 && !exactFields) note=`⚠ no text could be extracted from this PDF — the cards will be blank. This PDF likely has no text layer (scanned/flattened image).`;
+    document.getElementById('topInfo').innerHTML=`<span class="tag ${(gotText||exactFields)? 'ok':'bad'}">${S.topPages.length} pages</span> ${esc(name)} <span class="legend">${note}</span>`;
   }catch(err){document.getElementById('topInfo').innerHTML='<span class="tag bad">Could not read: '+esc(err.message)+'</span>';}
   checkReady();
+}
+wireDrop(document.getElementById('dropTop'),async f=>{
+  const bytes=await readFile(f);
+  await loadTopsheetsBytes(bytes,f.name,null);
 });
+
+/* ---- Create topsheets from AutoEntry data ----
+   Uses the user's OWN blank topsheet form as the page background (logo, table,
+   accounting section all untouched) and types each AutoEntry item's details into
+   the boxes next to the labels. Approved by / approval Date / accounting section
+   are deliberately left blank. */
+const TPL_KEY='tro_topsheet_template_v1';
+function bytesToB64(b){let s='';const CH=0x8000;for(let i=0;i<b.length;i+=CH)s+=String.fromCharCode.apply(null,b.subarray(i,i+CH));return btoa(s);}
+function b64ToBytes(s){const bin=atob(s);const out=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);return out;}
+function loadSavedTemplate(){
+  try{const raw=localStorage.getItem(TPL_KEY);if(!raw)return;const o=JSON.parse(raw);S.tplBytes=b64ToBytes(o.b64);S.tplName=o.name;}catch(e){}
+  showTplInfo();
+}
+function showTplInfo(){
+  const el=document.getElementById('tplInfo');if(!el)return;
+  el.innerHTML=S.tplBytes?('<span class="tag ok">Form saved</span> '+esc(S.tplName||'template.pdf')):'<span class="tag warn">Add your blank form below first</span>';
+}
+wireDrop(document.getElementById('dropTpl'),async f=>{
+  try{
+    const bytes=await readFile(f);
+    S.tplBytes=bytes;S.tplName=f.name;S.tplLayout=null;
+    try{localStorage.setItem(TPL_KEY,JSON.stringify({name:f.name,b64:bytesToB64(bytes)}));}catch(e){}
+    showTplInfo();
+  }catch(err){document.getElementById('tplInfo').innerHTML='<span class="tag bad">Could not read form: '+esc(err.message)+'</span>';}
+});
+/* Strip characters the built-in PDF font can't print (emoji, non-Latin scripts). */
+function pdfSafe(s){return String(s==null?'':s).replace(/[\r\n\t]+/g,' ').replace(/[^\x20-\x7E -ÿ‘’“”–—•€…]/g,'').trim();}
+/* Find where each label sits on the blank form, by reading its text positions. */
+async function readTemplateLayout(bytes){
+  const doc=await pdfjsLib.getDocument({data:bytes.slice(0),isEvalSupported:false}).promise;
+  const page=await doc.getPage(1);
+  const vp=page.getViewport({scale:1});
+  const tc=await page.getTextContent();
+  // Group text pieces into lines by their baseline.
+  const items=tc.items.filter(it=>'str' in it && it.str.trim()).map(it=>({s:it.str,x:it.transform[4],y:it.transform[5],w:it.width||0,h:Math.abs(it.transform[3])||it.height||10}));
+  const lines=[];
+  items.forEach(it=>{let ln=lines.find(l=>Math.abs(l.y-it.y)<2.5);if(!ln){ln={y:it.y,parts:[]};lines.push(ln);}ln.parts.push(it);});
+  lines.forEach(l=>{
+    l.parts.sort((a,b)=>a.x-b.x);
+    // Join pieces; only add a space where there's a real gap (some PDFs store a word letter-by-letter).
+    let t='';l.parts.forEach((p,k)=>{if(k){const prev=l.parts[k-1];const gap=p.x-(prev.x+prev.w);if(gap>Math.max(1.2,prev.h*0.15))t+=' ';}t+=p.s;});
+    l.text=t.replace(/\s+/g,' ').trim();l.x=l.parts[0].x;l.right=Math.max(...l.parts.map(p=>p.x+p.w));l.h=Math.max(...l.parts.map(p=>p.h));
+  });
+  lines.sort((a,b)=>b.y-a.y);                                   // top of page first
+  const find=re=>lines.find(l=>re.test(l.text));
+  const L={payee:find(/^payee\b/i),amount:find(/^amount\b/i),desc:find(/^description\b/i),dept:find(/^department\b/i),reqby:find(/^payment\s+requested\b/i)};
+  // The FIRST "Date" below "Payment requested by" is the purchase date (the second is the approval date — left blank).
+  const dates=lines.filter(l=>/^date\b/i.test(l.text));
+  L.date=(L.reqby?dates.find(d=>d.y<L.reqby.y):null)||dates[0];
+  const missing=Object.keys(L).filter(k=>!L[k]);
+  if(missing.length) throw new Error('could not find these labels on the form: '+missing.join(', ')+'. Is this the blank Credit Card Payment Form?');
+  const labelRight=Math.max(...Object.values(L).map(l=>l.right));
+  const size=Math.max(8,Math.min(12,L.payee.h||10));
+  return {L,valueX:labelRight+16,size,pageW:vp.width,pageH:vp.height};
+}
+async function generateTopsheets(){
+  const info=document.getElementById('topInfo');
+  if(!window.PDFLib){info.innerHTML='<span class="tag bad">PDF library not loaded</span>';return;}
+  if(!S.tplBytes){showTplInfo();info.innerHTML='<span class="tag warn">Drop your blank topsheet form first.</span>';return;}
+  const rows=S.aeRows||[];
+  if(!rows.length){info.innerHTML='<span class="tag warn">Build the sequence in Step 1 first (paste statement + AutoEntry export).</span>';return;}
+  info.innerHTML='<span class="tag">creating '+rows.length+' topsheets…</span>';
+  try{
+    const lay=await readTemplateLayout(S.tplBytes);
+    const dx=parseFloat(document.getElementById('tplDx').value)||0, dy=parseFloat(document.getElementById('tplDy').value)||0;
+    const {PDFDocument,StandardFonts,rgb}=PDFLib;
+    const tpl=await PDFDocument.load(S.tplBytes.slice(0));
+    const out=await PDFDocument.create();
+    const font=await out.embedFont(StandardFonts.Helvetica);
+    const [bg]=await out.embedPdf(tpl,[0]);                     // form embedded ONCE, reused on every page (small file)
+    const maxW=Math.max(60,lay.pageW-(lay.valueX+dx)-40);
+    const fit=(txt)=>{let s=pdfSafe(txt),sz=lay.size;while(sz>7&&font.widthOfTextAtSize(s,sz)>maxW)sz-=0.5;if(font.widthOfTextAtSize(s,sz)>maxW){while(s.length>1&&font.widthOfTextAtSize(s+'…',sz)>maxW)s=s.slice(0,-1);s+='…';}return {s,sz};};
+    const fields=[];
+    rows.forEach(r=>{
+      const f={payee:r.payee||'',amount:'£'+(r.amount||0).toFixed(2),desc:r.desc||'',dept:r.dept||'',reqby:r.reqby||'',date:fmtDate(r.date)};
+      fields.push(f);
+      const pg=out.addPage([lay.pageW,lay.pageH]);
+      pg.drawPage(bg,{x:0,y:0,width:lay.pageW,height:lay.pageH});
+      ['payee','amount','desc','dept','reqby','date'].forEach(k=>{
+        if(!f[k])return;const {s,sz}=fit(f[k]);if(!s)return;
+        pg.drawText(s,{x:lay.valueX+dx,y:lay.L[k].y+dy,size:sz,font,color:rgb(0,0,0)});
+      });
+    });
+    const bytes=await out.save();
+    await loadTopsheetsBytes(bytes,'Topsheets (created from AutoEntry).pdf',fields);
+  }catch(err){info.innerHTML='<span class="tag bad">Could not create topsheets: '+esc(err.message)+'</span>';}
+}
+document.getElementById('genTops').addEventListener('click',generateTopsheets);
+loadSavedTemplate();
 wireDrop(document.getElementById('dropRec'),async files=>{
   // files = array of individual receipt PDFs. EACH FILE = ONE RECEIPT (all its
   // pages), so grouping is exact — no page-number/heuristic guessing needed.
@@ -967,7 +1089,7 @@ function checkReady(){
   const msg=document.getElementById('pdfMsg');
   if(!S.top||!haveRec){msg.innerHTML='';return;}
   let warn='';
-  if(S.sequence.length&&S.topPages.length!==S.sequence.length)warn=`<div class="msg">Sequence has <b>${S.sequence.length}</b> items but topsheets PDF has <b>${S.topPages.length}</b> pages — check your mail-merge.</div>`;
+  if(!S._generatedTops&&S.sequence.length&&S.topPages.length!==S.sequence.length)warn=`<div class="msg">Sequence has <b>${S.sequence.length}</b> items but topsheets PDF has <b>${S.topPages.length}</b> pages — check your mail-merge.</div>`;
   msg.innerHTML=warn+(ok?'<div class="msg ok">Loaded '+S.topPages.length+' topsheets and '+S.recFiles.length+' receipts — matching now…</div>':'');
   // Auto-flow: the FIRST time both are in, jump to matching automatically. After
   // that (e.g. re-uploading receipts) the "Continue to matching" button is used.
@@ -1493,6 +1615,7 @@ document.getElementById('doExport').addEventListener('click',async()=>{
     const recSrcCache={};
     async function recSrc(fileIdx){ if(!recSrcCache[fileIdx]){ recSrcCache[fileIdx]=await PDFDocument.load(S.recFiles[fileIdx].bytes.slice(0)); } return recSrcCache[fileIdx]; }
     const order=(S.order&&S.order.length===S.topPages.length)?S.order:S.topPages.map((_,k)=>k);
+    if(document.getElementById('apprOn').checked) await addApprovalPages(out,order);
     for(const i of order){
       const [tp]=await out.copyPages(topSrc,[S.topPages[i].num-1]);out.addPage(tp);
       for(const rp of (S.matches[i]||[])){
@@ -1506,6 +1629,85 @@ document.getElementById('doExport').addEventListener('click',async()=>{
   }catch(err){msg.innerHTML='<span class="tag bad">Merge failed: '+esc(err.message)+'</span>';}
 });
 function sageDate(dt){return dt?String(dt.d).padStart(2,'0')+'/'+String(dt.mo).padStart(2,'0')+'/'+dt.y:'';}
+/* ---- Director approval page(s) ----
+   A4 schedule of every item in print order, with count + total and one approval
+   block (name, title, signature box, date) for a single sign-off on the batch. */
+async function addApprovalPages(out,order){
+  const {StandardFonts,rgb}=PDFLib;
+  const font=await out.embedFont(StandardFonts.Helvetica), bold=await out.embedFont(StandardFonts.HelveticaBold);
+  const W=595.28,H=841.89,M=40,ink=rgb(0.11,0.14,0.13),mut=rgb(0.42,0.42,0.40),line=rgb(0.80,0.78,0.72),zebra=rgb(0.97,0.96,0.93);
+  const name=pdfSafe(document.getElementById('apprName').value), title=pdfSafe(document.getElementById('apprTitle').value), org=pdfSafe(document.getElementById('apprOrg').value);
+  const period=pdfSafe((document.getElementById('ccPeriod').value||'').trim());
+  const items=order.map((i,n)=>{const f=S.topPages[i].fields||{};const a=topAmountNum(S.topPages[i]);return {n:n+1,payee:f.payee,desc:f.desc,dept:f.dept,reqby:f.reqby,date:f.date,amt:a};});
+  const total=items.reduce((s,it)=>s+(it.amt||0),0);
+  const fmt=v=>v==null?'':'£'+v.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const clip=(s,w,f,sz)=>{s=pdfSafe(s);if(f.widthOfTextAtSize(s,sz)<=w)return s;while(s.length>1&&f.widthOfTextAtSize(s+'…',sz)>w)s=s.slice(0,-1);return s+'…';};
+  // columns: # | Payee | Description | Department | Requested by | Date | Amount (right-aligned)
+  const cols=[{k:'n',w:22},{k:'payee',w:108},{k:'desc',w:132},{k:'dept',w:88},{k:'reqby',w:60},{k:'date',w:50},{k:'amt',w:55,right:true}];
+  const heads=['#','Payee','Description','Department','Requested by','Date','Amount'];
+  const RH=14, FS=8, pages=[];
+  let pg,y;
+  const newPage=first=>{
+    pg=out.addPage([W,H]);pages.push(pg);y=H-M;
+    if(first){
+      pg.drawText('Credit card expenses — Director approval',{x:M,y:y-16,size:16,font:bold,color:ink});y-=34;
+      const sub=[org,period,items.length+' item'+(items.length===1?'':'s'),'Total '+fmt(total)].filter(Boolean).join('   ·   ');
+      pg.drawText(sub,{x:M,y:y,size:10,font,color:mut});y-=22;
+    } else {
+      pg.drawText('Credit card expenses — Director approval (continued)',{x:M,y:y-10,size:10,font:bold,color:mut});y-=26;
+    }
+    // table header
+    pg.drawRectangle({x:M,y:y-RH+4,width:W-2*M,height:RH,color:rgb(0.11,0.14,0.13)});
+    let x=M+4;cols.forEach((c,ci)=>{const t=heads[ci];const tx=c.right?x+c.w-8-bold.widthOfTextAtSize(t,FS):x;pg.drawText(t,{x:tx,y:y-RH+8,size:FS,font:bold,color:rgb(1,1,1)});x+=c.w;});
+    y-=RH;
+  };
+  newPage(true);
+  items.forEach((it,r)=>{
+    if(y-RH<M+20) newPage(false);
+    if(r%2===0) pg.drawRectangle({x:M,y:y-RH+4,width:W-2*M,height:RH,color:zebra});
+    let x=M+4;
+    cols.forEach(c=>{
+      const v=c.k==='amt'?fmt(it.amt):(c.k==='n'?String(it.n):it[c.k]);
+      const s=clip(v,c.w-8,font,FS);
+      const tx=c.right?x+c.w-8-font.widthOfTextAtSize(s,FS):x;
+      pg.drawText(s,{x:tx,y:y-RH+8,size:FS,font,color:ink});x+=c.w;
+    });
+    y-=RH;
+  });
+  // total row
+  if(y-RH<M+20) newPage(false);
+  pg.drawLine({start:{x:M,y:y+3},end:{x:W-M,y:y+3},thickness:1,color:ink});
+  const tl='Total ('+items.length+' item'+(items.length===1?'':'s')+')', tv=fmt(total);
+  pg.drawText(tl,{x:M+4,y:y-RH+8,size:9,font:bold,color:ink});
+  pg.drawText(tv,{x:W-M-4-bold.widthOfTextAtSize(tv,9),y:y-RH+8,size:9,font:bold,color:ink});
+  y-=RH+18;
+  // approval block — keep it together on one page
+  const BH=190;
+  if(y-BH<M){pg=out.addPage([W,H]);pages.push(pg);y=H-M;}
+  pg.drawRectangle({x:M,y:y-BH,width:W-2*M,height:BH,borderColor:line,borderWidth:1});
+  let by=y-24;
+  pg.drawText('Approval',{x:M+16,y:by,size:12,font:bold,color:ink});by-=18;
+  pg.drawText(clip('I approve the credit card expenses listed above ('+items.length+' item'+(items.length===1?'':'s')+', total '+fmt(total)+(period?', '+period:'')+').',W-2*M-32,font,9),{x:M+16,y:by,size:9,font,color:ink});by-=26;
+  pg.drawText('Approved by:',{x:M+16,y:by,size:9,font:bold,color:ink});
+  pg.drawText(clip(name||'',220,font,10),{x:M+100,y:by,size:10,font,color:ink});
+  pg.drawLine({start:{x:M+98,y:by-3},end:{x:M+330,y:by-3},thickness:0.6,color:line});by-=20;
+  pg.drawText('Title:',{x:M+16,y:by,size:9,font:bold,color:ink});
+  pg.drawText(clip(title||'',220,font,10),{x:M+100,y:by,size:10,font,color:ink});
+  pg.drawLine({start:{x:M+98,y:by-3},end:{x:M+330,y:by-3},thickness:0.6,color:line});by-=26;
+  pg.drawText('Signature:',{x:M+16,y:by,size:9,font:bold,color:ink});
+  pg.drawRectangle({x:M+98,y:by-44,width:232,height:56,borderColor:ink,borderWidth:0.8});by-=62;
+  pg.drawText('Date:',{x:M+16,y:by,size:9,font:bold,color:ink});
+  pg.drawLine({start:{x:M+98,y:by-3},end:{x:M+230,y:by-3},thickness:0.6,color:ink});
+  // page numbers for the approval section
+  pages.forEach((p,k)=>{const t='Approval page '+(k+1)+' of '+pages.length;p.drawText(t,{x:W-M-font.widthOfTextAtSize(t,8),y:22,size:8,font,color:mut});});
+}
+/* Remember the approver details between sessions. */
+['apprName','apprTitle','apprOrg'].forEach(id=>{
+  const el=document.getElementById(id);
+  try{const v=localStorage.getItem('tro_'+id);if(v!=null)el.value=v;}catch(e){}
+  el.addEventListener('input',()=>{try{localStorage.setItem('tro_'+id,el.value);}catch(e){}});
+});
+(function(){const el=document.getElementById('apprOn');try{const v=localStorage.getItem('tro_apprOn');if(v!=null)el.checked=v==='1';}catch(e){}el.addEventListener('change',()=>{try{localStorage.setItem('tro_apprOn',el.checked?'1':'0');}catch(e){}});})();
 function csvField(v){v=(v==null?'':String(v));return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
 function runSageExport(){
   const msg=document.getElementById('sageMsg');
