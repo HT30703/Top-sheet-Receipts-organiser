@@ -4,7 +4,10 @@
 
 # Topsheet & Receipt Organiser
 
-_Created by Hyman Tang._
+_Created by Hyman Tang · Version 2.1 (December 2026)._
+
+The version number is shown next to the author name at the top of the tool, and
+in the footer, so you can check you're on the latest.
 
 A single-page tool for assembling a credit-card payment pack: it reads your
 statement and your AutoEntry export, matches each receipt PDF to the right
@@ -57,7 +60,14 @@ default download location. The download URL pattern is an editable field (under
 touching the code.
 
 ### Step 2 — Load PDFs
-1. Drop your **topsheets PDF** (one topsheet per page).
+1. **Topsheets** — either:
+   - **Create topsheets from AutoEntry data**: drop your blank topsheet form (PDF)
+     once (it's remembered), then press the button. One topsheet per AutoEntry item,
+     in statement order, with Payee, Amount, Description, Department, Payment
+     requested by and Date typed into the form. Approved by, the approval date and
+     the accounting section are left blank. If the text sits slightly off, use
+     "Advanced: nudge text position" and press Create again.
+   - or drop a **mail-merged topsheets PDF** (one topsheet per page) as before.
 2. Drop **all your individual receipt PDFs at once**. One file = one receipt, so
    multi-page receipts are kept together automatically.
 
@@ -79,11 +89,13 @@ touching the code.
 
 ### Step 4 — Export
 - **Merged PDF** — each topsheet followed by its matched receipt page(s), in
-  order. Original pages are copied losslessly.
-- **Sage import CSV** — two options:
-  - **All transactions** — every line on the statement.
-  - **Recognised only** — every line the sequence builder matched to your
-    AutoEntry export (i.e. all rows except the red/unmatched ones).
+  order. Original pages are copied losslessly. With **Add director approval page**
+  ticked, the PDF starts with a schedule of every item (count and total) and one
+  approval block (name, title, signature box, date) for a single e-signature.
+  The name, title and organisation are remembered between sessions.
+- **Sage import CSV** — one row per AutoEntry item you pasted, each with its own
+  nominal code, ordered to the statement where matched (any items not found on the
+  statement are appended after). The row count always matches your AutoEntry export.
 
 ### Starting a new month
 Use **↺ Start over (new month)** on Step 1 to clear the statement, the loaded
