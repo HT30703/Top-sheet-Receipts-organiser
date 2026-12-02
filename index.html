@@ -277,7 +277,7 @@ function loadFirst(urls,test,cb){
     </span>
     <div class="brandtext">
       <h1>Topsheet &amp; Receipt Organiser</h1>
-      <p class="byline">Created by Hyman Tang <span id="verTag" class="vertag">v2.1</span></p>
+      <p class="byline">Created by Hyman Tang <span id="verTag" class="vertag">v2.2</span></p>
     </div>
   </div>
 </header>
@@ -521,7 +521,7 @@ const S={sequence:[],aeRows:[],top:null,rec:null,topPages:[],recPages:[],matches
    the scattered dbg(...) calls remain harmless. */
 function dbg(){}
 /* Surface any JS error on screen (no console needed) + the version label. */
-const VERSION='v2.1';
+const VERSION='v2.2';
 const VERSION_DATE='2 December 2026';
 const BUILD='Version '+VERSION+' ('+VERSION_DATE+')';
 window.addEventListener('error',e=>{try{const w=document.getElementById('libWarn');if(w){w.style.display='block';w.innerHTML='Script error: '+esc(e.message)+' — at '+esc((e.filename||'').split('/').pop())+':'+e.lineno+'. Tell me this message and I will fix it.';}}catch(_){}});
@@ -980,7 +980,57 @@ async function readTemplateLayout(bytes){
   if(missing.length) throw new Error('could not find these labels on the form: '+missing.join(', ')+'. Is this the blank Credit Card Payment Form?');
   const labelRight=Math.max(...Object.values(L).map(l=>l.right));
   const size=Math.max(8,Math.min(12,L.payee.h||10));
-  return {L,valueX:labelRight+16,size,pageW:vp.width,pageH:vp.height};
+  // Find the table's vertical lines, so each value starts just inside the
+  // right-hand (value) box instead of straight after the label text.
+  let valueX=labelRight+16, rightEdge=vp.width-40, found=false;
+  try{
+    const vert=await findVerticalLines(page);
+    const rowYs=Object.values(L).map(l=>l.y);
+    // lines that cross the label rows (the table's column borders)
+    const cross=vert.filter(v=>rowYs.some(y=>y>=v.y0-3&&y<=v.y1+3));
+    const xs=[];cross.map(v=>v.x).sort((a,b)=>a-b).forEach(x=>{if(!xs.length||x-xs[xs.length-1]>2)xs.push(x);});
+    const divider=xs.find(x=>x>labelRight+1 && x<vp.width*0.75);
+    if(divider!=null){
+      valueX=divider+6; found=true;
+      const right=xs.filter(x=>x>divider+20 && x<=vp.width-5).pop();
+      if(right!=null) rightEdge=right-6;
+    }
+  }catch(e){}
+  return {L,valueX,rightEdge,foundTable:found,size,pageW:vp.width,pageH:vp.height};
+}
+/* Read the form's drawing instructions and return its vertical line segments
+   (table borders), in the same page coordinates as the text positions. */
+async function findVerticalLines(page){
+  const O=pdfjsLib.OPS, list=await page.getOperatorList();
+  const mul=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];
+  const ap=(m,x,y)=>[m[0]*x+m[2]*y+m[4],m[1]*x+m[3]*y+m[5]];
+  let m=[1,0,0,1,0,0];const stack=[],out=[];
+  const addSeg=(p,q)=>{if(Math.abs(p[0]-q[0])<1.5&&Math.abs(p[1]-q[1])>6)out.push({x:(p[0]+q[0])/2,y0:Math.min(p[1],q[1]),y1:Math.max(p[1],q[1])});};
+  for(let k=0;k<list.fnArray.length;k++){
+    const fn=list.fnArray[k],args=list.argsArray[k];
+    if(fn===O.save)stack.push(m.slice());
+    else if(fn===O.restore){if(stack.length)m=stack.pop();}
+    else if(fn===O.transform)m=mul(m,args);
+    else if(fn===O.constructPath){
+      const ops=args[0],a=args[1];let j=0,cur=null,start=null;
+      for(const op of ops){
+        if(op===O.rectangle){
+          const x=a[j],y=a[j+1],w=a[j+2],h=a[j+3];j+=4;
+          const c=[ap(m,x,y),ap(m,x+w,y),ap(m,x+w,y+h),ap(m,x,y+h)];
+          const xs=c.map(p=>p[0]),ys=c.map(p=>p[1]);
+          const W=Math.max(...xs)-Math.min(...xs),H=Math.max(...ys)-Math.min(...ys);
+          if(W<3&&H>6)out.push({x:(Math.max(...xs)+Math.min(...xs))/2,y0:Math.min(...ys),y1:Math.max(...ys)}); // thin filled bar = line
+          else if(H>6){out.push({x:Math.min(...xs),y0:Math.min(...ys),y1:Math.max(...ys)});out.push({x:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)});} // stroked box edges
+        }
+        else if(op===O.moveTo){cur=ap(m,a[j],a[j+1]);start=cur;j+=2;}
+        else if(op===O.lineTo){const p=ap(m,a[j],a[j+1]);j+=2;if(cur)addSeg(cur,p);cur=p;}
+        else if(op===O.curveTo){cur=ap(m,a[j+4],a[j+5]);j+=6;}
+        else if(op===O.curveTo2||op===O.curveTo3){cur=ap(m,a[j+2],a[j+3]);j+=4;}
+        else if(op===O.closePath){if(cur&&start)addSeg(cur,start);cur=start;}
+      }
+    }
+  }
+  return out;
 }
 async function generateTopsheets(){
   const info=document.getElementById('topInfo');
@@ -997,7 +1047,7 @@ async function generateTopsheets(){
     const out=await PDFDocument.create();
     const font=await out.embedFont(StandardFonts.Helvetica);
     const [bg]=await out.embedPdf(tpl,[0]);                     // form embedded ONCE, reused on every page (small file)
-    const maxW=Math.max(60,lay.pageW-(lay.valueX+dx)-40);
+    const maxW=Math.max(60,(lay.rightEdge||lay.pageW-40)-(lay.valueX+dx));
     const fit=(txt)=>{let s=pdfSafe(txt),sz=lay.size;while(sz>7&&font.widthOfTextAtSize(s,sz)>maxW)sz-=0.5;if(font.widthOfTextAtSize(s,sz)>maxW){while(s.length>1&&font.widthOfTextAtSize(s+'…',sz)>maxW)s=s.slice(0,-1);s+='…';}return {s,sz};};
     const fields=[];
     rows.forEach(r=>{
@@ -1012,6 +1062,7 @@ async function generateTopsheets(){
     });
     const bytes=await out.save();
     await loadTopsheetsBytes(bytes,'Topsheets (created from AutoEntry).pdf',fields);
+    info.insertAdjacentHTML('beforeend',lay.foundTable?' <span class="tag ok">aligned to the form’s table</span>':' <span class="tag warn">table lines not found — placed after the labels; use “nudge text position” if needed</span>');
   }catch(err){info.innerHTML='<span class="tag bad">Could not create topsheets: '+esc(err.message)+'</span>';}
 }
 document.getElementById('genTops').addEventListener('click',generateTopsheets);
