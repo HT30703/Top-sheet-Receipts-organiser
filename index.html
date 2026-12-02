@@ -277,7 +277,7 @@ function loadFirst(urls,test,cb){
     </span>
     <div class="brandtext">
       <h1>Topsheet &amp; Receipt Organiser</h1>
-      <p class="byline">Created by Hyman Tang <span id="verTag" class="vertag">v2.2</span></p>
+      <p class="byline">Created by Hyman Tang <span id="verTag" class="vertag">v2.3</span></p>
     </div>
   </div>
 </header>
@@ -521,7 +521,7 @@ const S={sequence:[],aeRows:[],top:null,rec:null,topPages:[],recPages:[],matches
    the scattered dbg(...) calls remain harmless. */
 function dbg(){}
 /* Surface any JS error on screen (no console needed) + the version label. */
-const VERSION='v2.2';
+const VERSION='v2.3';
 const VERSION_DATE='2 December 2026';
 const BUILD='Version '+VERSION+' ('+VERSION_DATE+')';
 window.addEventListener('error',e=>{try{const w=document.getElementById('libWarn');if(w){w.style.display='block';w.innerHTML='Script error: '+esc(e.message)+' — at '+esc((e.filename||'').split('/').pop())+':'+e.lineno+'. Tell me this message and I will fix it.';}}catch(_){}});
@@ -556,7 +556,7 @@ function startsWithDate(l){return /^\d{1,2}\s+[A-Za-z]{3}\b/.test(l)||/^\d{1,2}\
 function endsWithAmount(l){return /(-?\d{1,3}(?:,\d{3})*\.\d{1,2})(-?)\s*$/.test(l);}
 function parseStatementDiag(text){
   const raw=text.split(/\r?\n/),rows=[],diag=[];
-  const amountOnly=l=>/^\s*(-?\d{1,3}(?:,\d{3})*\.\d{1,2})(-?)\s*$/.test((l||'').trim());
+  const amountOnly=l=>/^\s*(-?(?:\d{1,3}(?:,\d{3})+|\d+)\.\d{1,2})(-?)\s*$/.test((l||'').trim());
   for(let i=0;i<raw.length;i++){
     let l=raw[i].replace(/\s+/g,' ').trim();
     if(!l)continue;
@@ -566,7 +566,7 @@ function parseStatementDiag(text){
     if(!endsWithAmount(l)){let j=i+1;while(j<raw.length&&!raw[j].trim())j++;if(j<raw.length&&amountOnly(raw[j])){l=l+' '+raw[j].trim();i=j;}}
     if(!endsWithAmount(l)){diag.push({raw:l,status:'skip',reason:'date line but no amount'});continue;}
     let feeVal=null;const fm=l.match(/NON-?STERLING\s+TRANSACTION\s+FEE\s+£?\s*(\d+\.\d{2})/i);if(fm)feeVal=parseFloat(fm[1]);
-    const allAmounts=[...l.matchAll(/(\d{1,3}(?:,\d{3})*\.\d{1,2})(-?)/g)].map(m=>{let v=parseFloat(m[1].replace(/,/g,''));if(m[2]==='-')v=-v;return v;}).filter(v=>feeVal===null||Math.abs(Math.abs(v)-feeVal)>0.005);
+    const allAmounts=[...l.matchAll(/(?<![\d,.])(\d{1,3}(?:,\d{3})+\.\d{2}|\d+\.\d{2})(-?)/g)].map(m=>{let v=parseFloat(m[1].replace(/,/g,''));if(m[2]==='-')v=-v;return v;}).filter(v=>feeVal===null||Math.abs(Math.abs(v)-feeVal)>0.005);
     let amount=allAmounts.length?allAmounts[allAmounts.length-1]:parseAmount(l);
     if(amount===null){diag.push({raw:l,status:'skip',reason:'no amount found'});continue;}
     if(amount<0){diag.push({raw:l,status:'skip',reason:'refund / credit (negative) — not needed'});continue;}
@@ -861,7 +861,7 @@ function parseTopsheet(text){
   out.date=dm?dm[1]:'';
   // Fallback for a label-free layout: payee = text before the first £ amount.
   if(!out.payee && !out.amount){
-    const m2=t.replace(/\bST\s*MARY'?S\b.*$/i,'').match(/£\s*(\d{1,3}(?:,\d{3})*\.\d{2})/);
+    const m2=t.replace(/\bST\s*MARY'?S\b.*$/i,'').match(/£\s*(\d{1,3}(?:,\d{3})+\.\d{2}|\d+\.\d{2})/);
     if(m2){out.amount='£'+m2[1].replace(/\s/g,'');out.payee=t.slice(0,m2.index).replace(/[£\s]+$/,'').trim();}
   }
   // Trim any label word that leaked into the tail of a value.
@@ -1051,7 +1051,7 @@ async function generateTopsheets(){
     const fit=(txt)=>{let s=pdfSafe(txt),sz=lay.size;while(sz>7&&font.widthOfTextAtSize(s,sz)>maxW)sz-=0.5;if(font.widthOfTextAtSize(s,sz)>maxW){while(s.length>1&&font.widthOfTextAtSize(s+'…',sz)>maxW)s=s.slice(0,-1);s+='…';}return {s,sz};};
     const fields=[];
     rows.forEach(r=>{
-      const f={payee:r.payee||'',amount:'£'+(r.amount||0).toFixed(2),desc:r.desc||'',dept:r.dept||'',reqby:r.reqby||'',date:fmtDate(r.date)};
+      const f={payee:r.payee||'',amount:'£'+(r.amount||0).toFixed(2),amountNum:(typeof r.amount==='number'?r.amount:null),desc:r.desc||'',dept:r.dept||'',reqby:r.reqby||'',date:fmtDate(r.date)};
       fields.push(f);
       const pg=out.addPage([lay.pageW,lay.pageH]);
       pg.drawPage(bg,{x:0,y:0,width:lay.pageW,height:lay.pageH});
@@ -1157,8 +1157,11 @@ document.getElementById('toMatch').addEventListener('click',enterMatching);
    PDF page order == statement order — it does not). */
 function topAmountNum(tp){
   const f=tp.fields||{};
-  const m=(f.amount||'').match(/(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?)/);
-  return m?parseFloat(m[1].replace(/,/g,'')):null;
+  // Strip £ and thousands commas first, so "£1251.00" and "£1,251.00" both read as 1251
+  // (the old pattern stopped after 3 digits when there was no comma → £125).
+  if(typeof f.amountNum==='number' && !f._amountEdited) return f.amountNum;   // created topsheets: exact AutoEntry figure
+  const m=(f.amount||'').replace(/[£,\s]/g,'').match(/\d+(?:\.\d{1,2})?/);
+  return m?parseFloat(m[0]):null;
 }
 function seqLabel(i){
   const tp=S.topPages[i];const f=tp&&tp.fields||{};
@@ -1526,6 +1529,7 @@ function editAmount(i){
   const m=raw.match(/\d+(?:\.\d{1,2})?/);
   if(!m){ f.amount=''; }
   else { let num=m[0]; if(!/\./.test(num)) num+='.00'; else if(/\.\d$/.test(num)) num+='0'; f.amount='£'+num; }
+  f._amountEdited=true;   // a manual edit always wins over the stored AutoEntry figure
   renderPairs();renderKpis();
 }
 
@@ -1541,12 +1545,12 @@ function editAmount(i){
    greedily so the strongest matches win and each side is used once. */
 const _STOP=new Set(['ltd','limited','plc','llp','the','and','for','inc','co','company','uk','gb','london','invoice','receipt','payment','order','total','purchase','ref','number','tax','vat','www','com','http','https','http','store','shop']);
 function payeeTokens(s){return (s||'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w.length>=3&&!_STOP.has(w));}
-function amountsIn(text){return [...text.matchAll(/(\d{1,3}(?:,\d{3})*\.\d{2})/g)].map(m=>parseFloat(m[1].replace(/,/g,'')));}
+function amountsIn(text){return [...text.matchAll(/(?<![\d,.])(\d{1,3}(?:,\d{3})+\.\d{2}|\d+\.\d{2})/g)].map(m=>parseFloat(m[1].replace(/,/g,'')));}
 function receiptTotals(text){
   // Extract the receipt's DOCUMENT TOTAL from explicit total labels only.
   // Deliberately excludes "Subtotal" and "Total excluding tax" (not the payable).
   const t=text||'';const vals=[];
-  const re=/(?:invoice\s*total|total\s*payable|total\s*paid|order\s*total|grand\s*total(?:\s*incl?[^£\d]*)?|amount\s*(?:due|paid)|total\s*charge|balance\s*due|total)\s*[:£]?\s*(?:gbp\s*)?£?\s*(\d{1,3}(?:,\d{3})*\.\d{2})/ig;
+  const re=/(?:invoice\s*total|total\s*payable|total\s*paid|order\s*total|grand\s*total(?:\s*incl?[^£\d]*)?|amount\s*(?:due|paid)|total\s*charge|balance\s*due|total)\s*[:£]?\s*(?:gbp\s*)?£?\s*(\d{1,3}(?:,\d{3})+\.\d{2}|\d+\.\d{2})/ig;
   let m;while((m=re.exec(t))){
     const pre=t.slice(Math.max(0,m.index-14),m.index).toLowerCase();
     if(/sub\s*$/.test(pre)||/excluding tax\s*$/.test(pre)) continue;
