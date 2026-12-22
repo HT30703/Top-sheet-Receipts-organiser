@@ -247,6 +247,26 @@ function loadFirst(urls,test,cb){
   .legend{font-size:12px;color:var(--mut);margin:6px 0 0}
   .foot{font-size:11.5px;color:var(--mut);margin-top:22px;border-top:1px solid var(--line);padding-top:12px}
   #libWarn{display:none;margin:14px 28px 0}
+  /* Late additions (v3.0) */
+  .step.late{flex:0 0 auto;color:var(--accent2);font-weight:600;background:#f3f7f4}
+  .step.late .num{background:var(--accent2);color:#fff}
+  .step.late.active{background:var(--accent2);color:#fff}
+  .step.late.active .num{background:#fff;color:var(--accent2)}
+  .latelist{display:flex;flex-direction:column;gap:12px}
+  .lateitem{display:flex;gap:14px;border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;box-shadow:var(--shadow)}
+  .lateitem.bad{border-color:#e6c4bd;box-shadow:inset 4px 0 0 var(--bad),var(--shadow)}
+  .lateitem.good{box-shadow:inset 4px 0 0 var(--ok),var(--shadow)}
+  .lateitem .lthumb{width:96px;flex:none;display:flex;flex-direction:column;gap:6px;align-items:center}
+  .lateitem .lthumb img{width:96px;height:128px;object-fit:contain;object-position:top;border:1px solid var(--line);border-radius:4px;background:#fff;cursor:pointer}
+  .lateitem .lthumb .s{font-family:var(--mono);font-size:10.5px;color:var(--mut);text-align:center;word-break:break-all}
+  .lateitem .lfields{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 12px}
+  @media (max-width:900px){.lateitem .lfields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .lateitem .lfields label{font-size:11px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.4px;display:flex;flex-direction:column;gap:3px}
+  .lateitem .lfields label.wide{grid-column:span 2}
+  .lateitem .lfields input{width:100%;font-family:var(--sans);font-size:13px;text-transform:none;letter-spacing:0;font-weight:400;border:1px solid var(--line);border-radius:7px;padding:7px 9px;background:#fbf9f3;color:var(--ink)}
+  .lateitem .lfields input.miss{border-color:var(--bad);background:#fbf1ef}
+  .lateitem .lfields .gh{font-size:10.5px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--warn)}
+  .lateitem .lside{display:flex;flex-direction:column;gap:6px;flex:none}
 </style>
 </head>
 <body>
@@ -277,7 +297,7 @@ function loadFirst(urls,test,cb){
     </span>
     <div class="brandtext">
       <h1>Topsheet &amp; Receipt Organiser</h1>
-      <p class="byline">Created by Hyman Tang <span id="verTag" class="vertag">v2.3</span></p>
+      <p class="byline">Created by Hyman Tang <span id="verTag" class="vertag">v3.2</span></p>
     </div>
   </div>
 </header>
@@ -288,6 +308,7 @@ function loadFirst(urls,test,cb){
   <div class="step" data-step="2"><span class="num">2</span> Load PDFs</div>
   <div class="step" data-step="3"><span class="num">3</span> Match &amp; order</div>
   <div class="step" data-step="4"><span class="num">4</span> Export</div>
+  <div class="step late" data-step="5" title="Receipts handed in after the month's pack was approved"><span class="num">＋</span> Late additions</div>
 </div>
 
 <main>
@@ -307,6 +328,13 @@ function loadFirst(urls,test,cb){
       <p>Click <b>Auto-match by text</b> — it reads payee/amount off each receipt and pairs it to the right topsheet. Fix any by dragging a receipt thumbnail onto a topsheet. Low-confidence matches are outlined amber.</p>
       <h3>Step 4 · Export</h3>
       <p>Download the merged PDF (topsheet + its receipts, in order) and the Sage import CSV. Both share one order.</p>
+      <h3>＋ Late additions (receipts handed in after approval)</h3>
+      <ol>
+        <li>Open the <b>＋ Late additions</b> tab. You don't need Steps 1–4 or an AutoEntry export.</li>
+        <li>Drop the late receipt PDFs (one file = one receipt) and fill in the guided form for each one.</li>
+        <li>Press <b>Build late-additions pack</b>: a separate approval sheet for just these items, then each new topsheet followed by its receipt. The original signed pack stays untouched.</li>
+        <li>Download the <b>Sage CSV for late items</b> so only the new rows are imported.</li>
+      </ol>
     </div>
   </details>
 
@@ -439,8 +467,8 @@ function loadFirst(urls,test,cb){
       <div class="apprbox" style="margin:10px 0 4px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#fbf9f3">
         <label style="display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer"><input type="checkbox" id="apprOn" checked> Add director approval page at the front</label>
         <div class="btnrow" style="margin-top:8px;gap:12px">
-          <label class="legend">Name<br><input id="apprName" type="text" placeholder="Director's name" style="width:200px"></label>
-          <label class="legend">Title<br><input id="apprTitle" type="text" value="Director of Operations" style="width:200px"></label>
+          <label class="legend">Approver name<br><input id="apprName" type="text" placeholder="Approver's full name" style="width:200px"></label>
+          <label class="legend">Title / position<br><input id="apprTitle" type="text" value="Director of Operations" style="width:200px"></label>
           <label class="legend">Organisation<br><input id="apprOrg" type="text" value="St Mary's London" style="width:180px"></label>
         </div>
       </div>
@@ -460,6 +488,56 @@ function loadFirst(urls,test,cb){
         <span id="sageMsg"></span>
       </div>
       <div id="sageWarn"></div>
+    </div>
+  </section>
+
+  <!-- LATE ADDITIONS (v3.0) -->
+  <section class="panel" data-panel="5">
+    <div class="card">
+      <h2>Late additions</h2>
+      <p class="hint" style="margin:2px 0 10px">For receipts handed in after the month's pack was approved. Add the receipts, fill in the details yourself, and the tool creates the topsheets and a <b>separate approval sheet</b> for just these items. The original signed pack is not changed.</p>
+      <div class="btnrow" style="margin-top:0;gap:14px;align-items:flex-end">
+        <label class="legend">Original batch (period label)<br><input id="lateBatch" type="text" placeholder="e.g. CC Jul 26" style="width:160px"></label>
+        <label class="legend">Original approval signed on (optional)<br><input id="lateOrigDate" type="date" style="width:170px"></label>
+        <div style="flex:1;min-width:220px">
+          <span class="legend">Blank topsheet form</span><br>
+          <span id="lateTplInfo" class="legend"></span>
+          <div class="filedrop" id="dropTplLate" style="padding:8px;margin-top:4px;display:none"><strong>Drop your blank topsheet form (PDF)</strong> — needed once, then remembered</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2>1 · Add the late receipts</h2>
+      <p class="hint">One PDF file = one receipt (multi-page is fine). Each file gets its own topsheet below.</p>
+      <div class="filedrop" id="dropLate"><strong>Drop late receipt PDFs (select multiple)</strong><br>or click to choose</div>
+      <div id="lateRecInfo" class="legend" style="margin-top:6px"></div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2>2 · Fill in each topsheet</h2>
+      <p class="hint">These fields go onto the topsheet exactly as they appear on your normal ones. <b>*</b> = required. Department and nominal code suggest values you've used before; picking a department fills its usual code.</p>
+      <div class="kpis" id="lateKpis"></div>
+      <div id="lateList" class="latelist"></div>
+      <datalist id="dlPayee"></datalist><datalist id="dlDept"></datalist><datalist id="dlAcct"></datalist><datalist id="dlReqby"></datalist>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2>3 · Export</h2>
+      <p class="hint">Who is approving this late-additions sheet. Change the name or title any time (e.g. if the approver changes) — it's shared with Step 4 and remembered.</p>
+      <div class="btnrow" style="margin:0 0 10px;gap:12px">
+        <label class="legend">Approver name<br><input id="lateApprName" data-sync="apprName" type="text" placeholder="Approver's full name" style="width:200px"></label>
+        <label class="legend">Title / position<br><input id="lateApprTitle" data-sync="apprTitle" type="text" placeholder="e.g. Director of Operations" style="width:200px"></label>
+        <label class="legend">Organisation<br><input id="lateApprOrg" data-sync="apprOrg" type="text" style="width:180px"></label>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer;margin-bottom:6px"><input type="checkbox" id="lateApprOn" checked> Put a late-additions approval sheet at the front</label>
+      <div class="btnrow">
+        <button class="btn go" id="lateBuild">Build late-additions pack (PDF)</button>
+        <button class="btn go" id="lateSage">Download Sage CSV for late items</button>
+        <button class="btn ghost" id="lateClear">Clear late items</button>
+        <span id="lateMsg"></span>
+      </div>
+      <div id="lateWarn"></div>
     </div>
   </section>
 
@@ -521,8 +599,8 @@ const S={sequence:[],aeRows:[],top:null,rec:null,topPages:[],recPages:[],matches
    the scattered dbg(...) calls remain harmless. */
 function dbg(){}
 /* Surface any JS error on screen (no console needed) + the version label. */
-const VERSION='v2.3';
-const VERSION_DATE='2 December 2026';
+const VERSION='v3.2';
+const VERSION_DATE='22 December 2026';
 const BUILD='Version '+VERSION+' ('+VERSION_DATE+')';
 window.addEventListener('error',e=>{try{const w=document.getElementById('libWarn');if(w){w.style.display='block';w.innerHTML='Script error: '+esc(e.message)+' — at '+esc((e.filename||'').split('/').pop())+':'+e.lineno+'. Tell me this message and I will fix it.';}}catch(_){}});
 window.addEventListener('DOMContentLoaded',()=>{
@@ -532,7 +610,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 
 /* ---- step nav ---- */
 const steps=[...document.querySelectorAll('.step')],panels=[...document.querySelectorAll('.panel')];
-function goStep(n){steps.forEach(s=>{const k=+s.dataset.step;s.classList.toggle('active',k===n);s.classList.toggle('done',k<n);});panels.forEach(p=>p.classList.toggle('active',+p.dataset.panel===n));window.scrollTo(0,0);}
+function goStep(n){steps.forEach(s=>{const k=+s.dataset.step;s.classList.toggle('active',k===n);s.classList.toggle('done',n<=4&&k<n);});panels.forEach(p=>p.classList.toggle('active',+p.dataset.panel===n));if(n===5&&typeof lateEnter==='function')lateEnter();window.scrollTo(0,0);}
 steps.forEach(s=>s.addEventListener('click',()=>goStep(+s.dataset.step)));
 
 /* ---- parsing helpers (shared with sandbox build) ---- */
@@ -1687,13 +1765,15 @@ function sageDate(dt){return dt?String(dt.d).padStart(2,'0')+'/'+String(dt.mo).p
 /* ---- Director approval page(s) ----
    A4 schedule of every item in print order, with count + total and one approval
    block (name, title, signature box, date) for a single sign-off on the batch. */
-async function addApprovalPages(out,order){
+async function addApprovalPages(out,order,opts){
+  opts=opts||{};
   const {StandardFonts,rgb}=PDFLib;
   const font=await out.embedFont(StandardFonts.Helvetica), bold=await out.embedFont(StandardFonts.HelveticaBold);
   const W=595.28,H=841.89,M=40,ink=rgb(0.11,0.14,0.13),mut=rgb(0.42,0.42,0.40),line=rgb(0.80,0.78,0.72),zebra=rgb(0.97,0.96,0.93);
   const name=pdfSafe(document.getElementById('apprName').value), title=pdfSafe(document.getElementById('apprTitle').value), org=pdfSafe(document.getElementById('apprOrg').value);
-  const period=pdfSafe((document.getElementById('ccPeriod').value||'').trim());
-  const items=order.map((i,n)=>{const f=S.topPages[i].fields||{};const a=topAmountNum(S.topPages[i]);return {n:n+1,payee:f.payee,desc:f.desc,dept:f.dept,reqby:f.reqby,date:f.date,amt:a};});
+  const period=pdfSafe(opts.period!=null?opts.period:(document.getElementById('ccPeriod').value||'').trim());
+  const heading=pdfSafe(opts.heading||'Credit card expenses — Director approval');
+  const items=opts.items||order.map((i,n)=>{const f=S.topPages[i].fields||{};const a=topAmountNum(S.topPages[i]);return {n:n+1,payee:f.payee,desc:f.desc,dept:f.dept,reqby:f.reqby,date:f.date,amt:a};});
   const total=items.reduce((s,it)=>s+(it.amt||0),0);
   const fmt=v=>v==null?'':'£'+v.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
   const clip=(s,w,f,sz)=>{s=pdfSafe(s);if(f.widthOfTextAtSize(s,sz)<=w)return s;while(s.length>1&&f.widthOfTextAtSize(s+'…',sz)>w)s=s.slice(0,-1);return s+'…';};
@@ -1705,11 +1785,12 @@ async function addApprovalPages(out,order){
   const newPage=first=>{
     pg=out.addPage([W,H]);pages.push(pg);y=H-M;
     if(first){
-      pg.drawText('Credit card expenses — Director approval',{x:M,y:y-16,size:16,font:bold,color:ink});y-=34;
+      pg.drawText(heading,{x:M,y:y-16,size:16,font:bold,color:ink});y-=34;
       const sub=[org,period,items.length+' item'+(items.length===1?'':'s'),'Total '+fmt(total)].filter(Boolean).join('   ·   ');
       pg.drawText(sub,{x:M,y:y,size:10,font,color:mut});y-=22;
+      if(opts.note){pg.drawText(clip(opts.note,W-2*M,font,9),{x:M,y:y+4,size:9,font,color:ink});y-=18;}
     } else {
-      pg.drawText('Credit card expenses — Director approval (continued)',{x:M,y:y-10,size:10,font:bold,color:mut});y-=26;
+      pg.drawText(heading+' (continued)',{x:M,y:y-10,size:10,font:bold,color:mut});y-=26;
     }
     // table header
     pg.drawRectangle({x:M,y:y-RH+4,width:W-2*M,height:RH,color:rgb(0.11,0.14,0.13)});
@@ -1742,7 +1823,7 @@ async function addApprovalPages(out,order){
   pg.drawRectangle({x:M,y:y-BH,width:W-2*M,height:BH,borderColor:line,borderWidth:1});
   let by=y-24;
   pg.drawText('Approval',{x:M+16,y:by,size:12,font:bold,color:ink});by-=18;
-  pg.drawText(clip('I approve the credit card expenses listed above ('+items.length+' item'+(items.length===1?'':'s')+', total '+fmt(total)+(period?', '+period:'')+').',W-2*M-32,font,9),{x:M+16,y:by,size:9,font,color:ink});by-=26;
+  pg.drawText(clip((opts.approveText||'I approve the credit card expenses listed above')+' ('+items.length+' item'+(items.length===1?'':'s')+', total '+fmt(total)+(period?', '+period:'')+').',W-2*M-32,font,9),{x:M+16,y:by,size:9,font,color:ink});by-=26;
   pg.drawText('Approved by:',{x:M+16,y:by,size:9,font:bold,color:ink});
   pg.drawText(clip(name||'',220,font,10),{x:M+100,y:by,size:10,font,color:ink});
   pg.drawLine({start:{x:M+98,y:by-3},end:{x:M+330,y:by-3},thickness:0.6,color:line});by-=20;
@@ -1761,6 +1842,13 @@ async function addApprovalPages(out,order){
   const el=document.getElementById(id);
   try{const v=localStorage.getItem('tro_'+id);if(v!=null)el.value=v;}catch(e){}
   el.addEventListener('input',()=>{try{localStorage.setItem('tro_'+id,el.value);}catch(e){}});
+});
+/* v3.2: Late-additions approver fields mirror the Step 4 ones (one shared, remembered value). */
+document.querySelectorAll('input[data-sync]').forEach(l=>{
+  const m=document.getElementById(l.dataset.sync);if(!m)return;
+  l.value=m.value;
+  l.addEventListener('input',()=>{m.value=l.value;m.dispatchEvent(new Event('input'));});
+  m.addEventListener('input',()=>{if(l.value!==m.value)l.value=m.value;});
 });
 (function(){const el=document.getElementById('apprOn');try{const v=localStorage.getItem('tro_apprOn');if(v!=null)el.checked=v==='1';}catch(e){}el.addEventListener('change',()=>{try{localStorage.setItem('tro_apprOn',el.checked?'1':'0');}catch(e){}});})();
 function csvField(v){v=(v==null?'':String(v));return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
@@ -1783,6 +1871,251 @@ function runSageExport(){
 }
 document.getElementById('doExportSage').addEventListener('click',runSageExport);
 function downloadBytes(bytes,name,type){const blob=new Blob([bytes],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},1500);}
+
+/* ---- Late additions (v3.0) ----
+   Receipts handed in after the month's pack was approved. No statement or
+   AutoEntry export needed: drop the receipt PDFs, fill in a guided form per
+   receipt, and build a SEPARATE pack: late-additions approval sheet → each new
+   topsheet (typed onto the saved blank form) → its receipt pages. Also a Sage
+   CSV of just these rows. The original signed pack is never touched. */
+const LATE={items:[],seq:0};
+const LATE_HIST_KEY='tro_late_history_v1';
+const LATE_FIELDS=[
+  {k:'payee',label:'Payee',req:true,dl:'dlPayee',ph:'e.g. Sainsbury’s'},
+  {k:'amount',label:'Amount (£)',req:true,ph:'0.00',mode:'decimal'},
+  {k:'date',label:'Date',req:true,type:'date'},
+  {k:'reqby',label:'Payment requested by',req:true,dl:'dlReqby',ph:'e.g. Hannah'},
+  {k:'desc',label:'Description',req:true,wide:true,ph:'What it was for'},
+  {k:'dept',label:'Department',req:true,dl:'dlDept',ph:'e.g. Love Marylebone'},
+  {k:'acct',label:'Nominal code (Sage)',dl:'dlAcct',ph:'e.g. 6205',mode:'numeric'}
+];
+function lateHistory(){try{return JSON.parse(localStorage.getItem(LATE_HIST_KEY)||'{}')||{};}catch(e){return {};}}
+function saveLateHistory(){
+  const h=lateHistory();h.depts=h.depts||{};h.payees=h.payees||[];h.reqby=h.reqby||[];
+  LATE.items.forEach(it=>{
+    if(it.dept&&it.acct)h.depts[it.dept]=it.acct; else if(it.dept&&!(it.dept in h.depts))h.depts[it.dept]='';
+    if(it.payee&&!h.payees.includes(it.payee))h.payees.push(it.payee);
+    if(it.reqby&&!h.reqby.includes(it.reqby))h.reqby.push(it.reqby);
+  });
+  h.payees=h.payees.slice(-300);h.reqby=h.reqby.slice(-100);
+  try{localStorage.setItem(LATE_HIST_KEY,JSON.stringify(h));}catch(e){}
+}
+function lateSuggestions(){
+  const h=lateHistory(),depts=Object.assign({},h.depts||{}),payees=new Set(h.payees||[]),reqby=new Set(h.reqby||[]);
+  (S.aeRows||[]).forEach(r=>{
+    if(r.dept){if(!(r.dept in depts)||(!depts[r.dept]&&r.acct))depts[r.dept]=r.acct||'';}
+    if(r.payee)payees.add(r.payee); if(r.reqby)reqby.add(r.reqby);
+  });
+  return {depts,payees:[...payees].sort(),reqby:[...reqby].sort()};
+}
+function fillLateDatalists(){
+  const sg=lateSuggestions();
+  const set=(id,arr)=>{const el=document.getElementById(id);if(el)el.innerHTML=arr.map(v=>'<option value="'+esc(String(v))+'">').join('');};
+  set('dlPayee',sg.payees);set('dlReqby',sg.reqby);set('dlDept',Object.keys(sg.depts).sort());
+  set('dlAcct',[...new Set(Object.values(sg.depts).filter(Boolean))].sort());
+  return sg;
+}
+function lateAmount(it){const v=parseFloat(String(it.amount||'').replace(/[£,\s]/g,''));return isNaN(v)?null:v;}
+function lateDate(it){const m=(it.date||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?{y:+m[1],mo:+m[2],d:+m[3]}:null;}
+function lateMissing(it){
+  const miss=LATE_FIELDS.filter(f=>f.req&&!String(it[f.k]||'').trim()).map(f=>f.k);
+  const a=lateAmount(it);if(!miss.includes('amount')&&(a==null||a<=0))miss.push('amount');
+  if(!miss.includes('date')&&!lateDate(it))miss.push('date');
+  return miss;
+}
+function lateTplStatus(){
+  const el=document.getElementById('lateTplInfo'),dz=document.getElementById('dropTplLate');
+  if(S.tplBytes){el.innerHTML='<span class="tag ok">Form saved</span> '+esc(S.tplName||'template.pdf')+' <a href="#" id="lateTplChange" style="font-size:12px">change</a>';dz.style.display='none';
+    const c=document.getElementById('lateTplChange');if(c)c.onclick=e=>{e.preventDefault();dz.style.display='block';};}
+  else{el.innerHTML='<span class="tag warn">Not added yet</span>';dz.style.display='block';}
+}
+function lateEnter(){
+  const b=document.getElementById('lateBatch');
+  if(!b.value.trim()){const p=(document.getElementById('ccPeriod').value||'').trim();if(p)b.value=p;}
+  lateTplStatus();fillLateDatalists();renderLate();
+}
+/* v3.1: view a late receipt in the same pop-up as Verify (fit / Zoom, multi-page scroll). */
+async function openLatePreview(it,idx){
+  const body=pvOpen();
+  pvTitle('Late receipt '+(idx+1)+' · '+it.fileName+(it.pageCount>1?' · '+it.pageCount+' pages — scroll':''));
+  const col=document.createElement('div');col.className='pvcol';body.appendChild(col);
+  const scroll=document.createElement('div');scroll.className='pvscroll';col.appendChild(scroll);
+  try{
+    if(!it.pdfPages){const d=await loadPdf(it.bytes);it.pdfPages=d.pages.map(p=>p._page);}
+    for(let k=0;k<it.pdfPages.length;k++){
+      const pg=document.createElement('div');pg.className='pvpage';
+      if(it.pdfPages.length>1){const n=document.createElement('div');n.className='pvnum';n.textContent='page '+(k+1)+' of '+it.pdfPages.length;pg.appendChild(n);}
+      const c=document.createElement('canvas');pg.appendChild(c);scroll.appendChild(pg);
+      const page=it.pdfPages[k],vp=page.getViewport({scale:PVSCALE});
+      c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);
+      const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+      await page.render({canvasContext:ctx,viewport:vp,annotationMode:2}).promise;
+    }
+  }catch(e){scroll.innerHTML='<div class="msg err">Could not show this receipt: '+esc(e.message)+'</div>';}
+}
+function renderLateKpis(){
+  const n=LATE.items.length,tot=LATE.items.reduce((s,it)=>s+(lateAmount(it)||0),0),ready=LATE.items.filter(it=>!lateMissing(it).length).length;
+  document.getElementById('lateKpis').innerHTML=n?kpi(n,'late items')+kpi(fmtAmt(tot),'total')+kpi(ready+' / '+n,'ready'):'';
+}
+function renderLate(){
+  const list=document.getElementById('lateList');
+  if(!LATE.items.length){list.innerHTML='<div class="msg">No late receipts yet — drop them in section 1.</div>';renderLateKpis();return;}
+  list.innerHTML='';
+  LATE.items.forEach((it,idx)=>{
+    const miss=lateMissing(it);
+    const card=document.createElement('div');card.className='lateitem '+(miss.length?'bad':'good');
+    const th=document.createElement('div');th.className='lthumb';
+    th.innerHTML=(it.thumb?'<img alt="receipt" title="Open receipt">':'<div class="nothumb">no preview</div>')+'<div class="s">'+esc(it.fileName)+'<br>'+it.pageCount+' page'+(it.pageCount===1?'':'s')+'</div>';
+    if(it.thumb){const im=th.querySelector('img');im.src=it.thumb;im.onclick=()=>openLatePreview(it,idx);}
+    card.appendChild(th);
+    const fl=document.createElement('div');fl.className='lfields';
+    LATE_FIELDS.forEach(f=>{
+      const lb=document.createElement('label');if(f.wide)lb.className='wide';
+      lb.textContent=f.label+(f.req?' *':'');
+      const inp=document.createElement('input');inp.type=f.type||'text';inp.value=it[f.k]||'';
+      if(f.ph)inp.placeholder=f.ph;if(f.dl)inp.setAttribute('list',f.dl);if(f.mode)inp.inputMode=f.mode;
+      if(miss.includes(f.k))inp.classList.add('miss');
+      inp.addEventListener('input',()=>{
+        it[f.k]=inp.value;if(f.k==='amount')it.amountGuessed=false;
+        const ok=!lateMissing(it).includes(f.k);inp.classList.toggle('miss',!ok&&f.req);
+        card.className='lateitem '+(lateMissing(it).length?'bad':'good');
+        const gh=lb.querySelector('.gh');if(gh&&f.k==='amount')gh.remove();
+        renderLateKpis();
+      });
+      if(f.k==='dept')inp.addEventListener('change',()=>{
+        const code=lateSuggestions().depts[inp.value];
+        const acctInp=fl.querySelector('input[data-k="acct"]');
+        if(code&&acctInp&&!acctInp.value.trim()){acctInp.value=code;it.acct=code;}
+      });
+      inp.dataset.k=f.k;lb.appendChild(inp);
+      if(f.k==='amount'&&it.amountGuessed){const g=document.createElement('span');g.className='gh';g.textContent='read from receipt — check';lb.appendChild(g);}
+      fl.appendChild(lb);
+    });
+    card.appendChild(fl);
+    const side=document.createElement('div');side.className='lside';
+    side.innerHTML='<span class="idx" style="font-family:var(--mono);font-size:12px;background:var(--ink);color:#fff;border-radius:6px;padding:2px 7px;text-align:center">'+(idx+1)+'</span>';
+    const mk=(t,cls,fn,dis)=>{const b=document.createElement('button');b.className='chip '+(cls||'');b.textContent=t;b.disabled=!!dis;b.onclick=fn;side.appendChild(b);};
+    mk('▲','',()=>{[LATE.items[idx-1],LATE.items[idx]]=[LATE.items[idx],LATE.items[idx-1]];renderLate();},idx===0);
+    mk('▼','',()=>{[LATE.items[idx+1],LATE.items[idx]]=[LATE.items[idx],LATE.items[idx+1]];renderLate();},idx===LATE.items.length-1);
+    mk('Remove','unmatch',()=>{LATE.items.splice(idx,1);renderLate();});
+    card.appendChild(side);
+    list.appendChild(card);
+  });
+  renderLateKpis();
+}
+wireDrop(document.getElementById('dropLate'),async files=>{
+  const info=document.getElementById('lateRecInfo');
+  if(!window.pdfjsLib){info.innerHTML='<span class="tag bad">PDF library not loaded — check your internet connection and reload.</span>';return;}
+  files.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+  info.innerHTML='<span class="tag">reading '+files.length+' file(s)…</span>';
+  let added=0;const failed=[];
+  for(const f of files){
+    try{
+      const bytes=await readFile(f);const doc=await loadPdf(bytes);
+      let thumb=null;try{thumb=await renderThumb(doc.pages[0]._page);}catch(e){}
+      const tots=receiptTotals(doc.pages.map(p=>p.text).join(' '));
+      const guess=tots.length?Math.max(...tots):null;
+      LATE.items.push({id:++LATE.seq,fileName:f.name,bytes,pageCount:doc.numPages,pdfPages:doc.pages.map(p=>p._page),thumb,payee:'',amount:guess!=null?guess.toFixed(2):'',amountGuessed:guess!=null,date:'',reqby:'',desc:'',dept:'',acct:''});
+      added++;
+    }catch(err){failed.push(f.name);}
+  }
+  info.innerHTML='<span class="tag ok">'+added+' receipt'+(added===1?'':'s')+' added</span>'+(failed.length?' <span class="tag bad">could not read: '+esc(failed.join(', '))+'</span>':'');
+  renderLate();
+},true);
+wireDrop(document.getElementById('dropTplLate'),async f=>{
+  try{
+    const bytes=await readFile(f);
+    S.tplBytes=bytes;S.tplName=f.name;S.tplLayout=null;
+    try{localStorage.setItem(TPL_KEY,JSON.stringify({name:f.name,b64:bytesToB64(bytes)}));}catch(e){}
+    showTplInfo();lateTplStatus();
+  }catch(err){document.getElementById('lateTplInfo').innerHTML='<span class="tag bad">Could not read form: '+esc(err.message)+'</span>';}
+});
+function lateCheck(){
+  const warn=document.getElementById('lateWarn');
+  if(!LATE.items.length){warn.innerHTML='<div class="msg err">Add at least one late receipt first.</div>';return false;}
+  const bad=LATE.items.map((it,i)=>({i:i+1,m:lateMissing(it)})).filter(x=>x.m.length);
+  if(bad.length){
+    const nm=k=>(LATE_FIELDS.find(f=>f.k===k)||{}).label||k;
+    warn.innerHTML='<div class="msg err">Fill in the required fields first: '+bad.map(x=>'<b>#'+x.i+'</b> ('+x.m.map(nm).join(', ')+')').join('; ')+'.</div>';
+    renderLate();return false;
+  }
+  const noCode=LATE.items.map((it,i)=>it.acct.trim()?0:i+1).filter(Boolean);
+  warn.innerHTML=noCode.length?'<div class="msg">No nominal code on item(s) <b>'+noCode.join(', ')+'</b>. The topsheets are fine; the Sage CSV will have a blank code for these.</div>':'';
+  return true;
+}
+function lateBatchLabel(){return (document.getElementById('lateBatch').value||'').trim();}
+async function buildLatePack(){
+  const msg=document.getElementById('lateMsg');
+  if(!window.PDFLib||!window.pdfjsLib){msg.innerHTML='<span class="tag bad">PDF library not loaded</span>';return;}
+  if(!S.tplBytes){lateTplStatus();msg.innerHTML='<span class="tag warn">Add your blank topsheet form first (top of this page).</span>';return;}
+  if(!lateCheck())return;
+  msg.innerHTML='<span class="tag">building…</span>';
+  try{
+    const batch=lateBatchLabel(), today=new Date();
+    const todayStr=String(today.getDate()).padStart(2,'0')+'/'+String(today.getMonth()+1).padStart(2,'0')+'/'+today.getFullYear();
+    const od=(document.getElementById('lateOrigDate').value||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const origStr=od?od[3]+'/'+od[2]+'/'+od[1]:'';
+    const rows=LATE.items.map((it,n)=>({it,n:n+1,payee:it.payee.trim(),amountNum:lateAmount(it),desc:it.desc.trim(),dept:it.dept.trim(),reqby:it.reqby.trim(),date:fmtDate(lateDate(it))}));
+    const {PDFDocument,StandardFonts,rgb}=PDFLib;
+    const out=await PDFDocument.create();
+    if(document.getElementById('lateApprOn').checked){
+      await addApprovalPages(out,null,{
+        items:rows.map(r=>({n:r.n,payee:r.payee,desc:r.desc,dept:r.dept,reqby:r.reqby,date:r.date,amt:r.amountNum})),
+        heading:'Credit card expenses — Late additions approval',
+        period:(batch?batch+' late additions':'Late additions')+' · prepared '+todayStr,
+        note:'Supplement to the '+(batch||'original')+' approval'+(origStr?' signed '+origStr:'')+'. These items were handed in after that approval and are not included in it.',
+        approveText:'I approve the late-addition credit card expenses listed above'
+      });
+    }
+    // Topsheets: same method as "Create topsheets from AutoEntry data" (your own blank form + typed values).
+    const lay=await readTemplateLayout(S.tplBytes);
+    const dx=parseFloat(document.getElementById('tplDx').value)||0, dy=parseFloat(document.getElementById('tplDy').value)||0;
+    const tpl=await PDFDocument.load(S.tplBytes.slice(0));
+    const font=await out.embedFont(StandardFonts.Helvetica);
+    const [bg]=await out.embedPdf(tpl,[0]);
+    const maxW=Math.max(60,(lay.rightEdge||lay.pageW-40)-(lay.valueX+dx));
+    const fit=(txt)=>{let s=pdfSafe(txt),sz=lay.size;while(sz>7&&font.widthOfTextAtSize(s,sz)>maxW)sz-=0.5;if(font.widthOfTextAtSize(s,sz)>maxW){while(s.length>1&&font.widthOfTextAtSize(s+'…',sz)>maxW)s=s.slice(0,-1);s+='…';}return {s,sz};};
+    const tagTxt=pdfSafe('Late addition'+(batch?' · '+batch:''));
+    for(const r of rows){
+      const f={payee:r.payee,amount:'£'+r.amountNum.toFixed(2),desc:r.desc,dept:r.dept,reqby:r.reqby,date:r.date};
+      const pg=out.addPage([lay.pageW,lay.pageH]);
+      pg.drawPage(bg,{x:0,y:0,width:lay.pageW,height:lay.pageH});
+      ['payee','amount','desc','dept','reqby','date'].forEach(k=>{
+        if(!f[k])return;const {s,sz}=fit(f[k]);if(!s)return;
+        pg.drawText(s,{x:lay.valueX+dx,y:lay.L[k].y+dy,size:sz,font,color:rgb(0,0,0)});
+      });
+      pg.drawText(tagTxt,{x:lay.pageW-24-font.widthOfTextAtSize(tagTxt,8),y:14,size:8,font,color:rgb(0.42,0.42,0.40)});
+      const src=await PDFDocument.load(r.it.bytes.slice(0),{ignoreEncryption:true});
+      const pages=await out.copyPages(src,src.getPageIndices());
+      pages.forEach(p=>out.addPage(p));
+    }
+    const bytes=await out.save();
+    downloadBytes(bytes,(batch?batch+' ':'')+'Late additions '+todayStr.replace(/\//g,'-')+'.pdf','application/pdf');
+    saveLateHistory();fillLateDatalists();
+    msg.innerHTML='<span class="tag ok">Pack built — '+rows.length+' item'+(rows.length===1?'':'s')+', check downloads</span>'+(lay.foundTable?'':' <span class="tag warn">form table not found — use “nudge text position” in Step 2 if text sits off</span>');
+  }catch(err){msg.innerHTML='<span class="tag bad">Could not build: '+esc(err.message)+'</span>';}
+}
+function lateSageExport(){
+  const msg=document.getElementById('lateMsg');
+  if(!lateCheck())return;
+  const batch=lateBatchLabel()||(document.getElementById('ccPeriod').value||'CC').trim();
+  let out='';
+  LATE.items.forEach(it=>{
+    const nom=(it.acct||'').replace(/[^0-9]/g,'');
+    const narr=[it.payee.trim(),it.desc.trim()].filter(Boolean).join(' - ');
+    out+=['VP','1107',nom,'0',sageDate(lateDate(it)),batch,narr,lateAmount(it).toFixed(2),'T9','0','1','','MANAGER'].map(csvField).join(',')+'\n';
+  });
+  downloadBytes(new TextEncoder().encode(out),'Sage Import '+batch+' late additions.csv','text/csv');
+  saveLateHistory();fillLateDatalists();
+  msg.innerHTML='<span class="tag ok">'+LATE.items.length+' Sage row'+(LATE.items.length===1?'':'s')+' exported</span>';
+}
+document.getElementById('lateBuild').addEventListener('click',buildLatePack);
+document.getElementById('lateSage').addEventListener('click',lateSageExport);
+document.getElementById('lateClear').addEventListener('click',()=>{
+  if(!LATE.items.length)return;
+  if(!confirm('Remove all '+LATE.items.length+' late item(s) and what you typed for them? This can’t be undone.'))return;
+  LATE.items=[];document.getElementById('lateRecInfo').innerHTML='';document.getElementById('lateWarn').innerHTML='';document.getElementById('lateMsg').innerHTML='';renderLate();
+});
 
 /* ---- Full-screen PDF preview ----
    Receipt view shows the WHOLE page (fit) by default, with a Zoom toggle for
