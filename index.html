@@ -277,7 +277,7 @@ function loadFirst(urls,test,cb){
 .toolpick select option{color:var(--ink);background:#fff;font-family:system-ui,sans-serif;font-size:14px;font-weight:500}
 .lateitem.btc{padding:8px 10px;gap:10px;align-items:flex-start}
 .lateitem.btc .lthumb{width:44px}.lateitem.btc .lthumb img{width:44px;height:58px}.lateitem.btc .lthumb .s{display:none}
-.lateitem.btc .lfields{grid-template-columns:2fr 1fr 1.1fr 1.2fr 1.4fr 2.2fr}
+.lateitem.btc .lfields{grid-template-columns:2fr 1fr 1.2fr 1.2fr}
 .lateitem.btc details{grid-column:1/-1;font-size:12px}.lateitem.btc details summary{cursor:pointer;color:var(--mut)}
 .lateitem.btc details .more{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 12px;margin-top:4px}
 .lateitem.btc .lside{flex-direction:row;gap:4px;align-items:center}
@@ -313,7 +313,7 @@ function loadFirst(urls,test,cb){
     </span>
     <div class="brandtext">
       <h1 class="toolpick"><select id="toolSel" title="Switch tool"><option value="org">Topsheet &amp; Receipt Organiser</option><option value="pay">Payment run</option></select></h1>
-      <p class="byline">Created by Hyman Tang <span id="verTag" class="vertag">v4.1</span></p>
+      <p class="byline">Created by Hyman Tang <span id="verTag" class="vertag">v4.4</span></p>
     </div>
   </div>
 </header>
@@ -567,7 +567,7 @@ function loadFirst(urls,test,cb){
       <details class="prguide" style="margin:0 0 10px"><summary class="legend" style="cursor:pointer"><b>How to use Payment run</b></summary><ol style="margin:6px 0 0 18px;font-size:13px;line-height:1.5">
         <li>Type a <b>batch label</b> (e.g. the week).</li>
         <li><b>Drop the request PDFs</b>, one per request with the form and invoice together. Typed forms pre-fill fields marked “check”; scanned ones are flagged for you to fill in.</li>
-        <li>Fill in the required fields for each row: <b>Payee, Amount, Invoice number, Agreed by, Department, Description</b>. Dates, BACS/cheque and bank details are optional under “More details”. Click a thumbnail to view the request.</li>
+        <li>Fill in the required fields for each row: <b>Payee, Amount, Invoice number, Invoice date, Agreed by, Department, Description</b>. Due date, BACS/cheque and bank details are optional under “More details”. Click a thumbnail to view the request.</li>
         <li><b>Faster for big runs:</b> use “Paste a list” (one line per request, same order as the PDFs) and “Agreed by for any blank rows”.</li>
         <li>Check the approver name and title, then <b>Build bank transfer approval pack</b>: one approval sheet with the total, followed by each request PDF unchanged. The director signs once.</li>
       </ol></details>
@@ -581,10 +581,10 @@ function loadFirst(urls,test,cb){
     </div>
     <div class="card" style="margin-top:16px">
       <h2>2 · Check each request</h2>
-      <p class="hint">Click the thumbnail to view the full request. <b>Payee</b>, <b>Amount</b>, <b>Invoice number</b>, <b>Agreed by</b>, <b>Department</b> and <b>Description</b> are required (*); everything else is optional and tucked under “More details”.</p>
+      <p class="hint">Click the thumbnail to view the full request. <b>Payee</b>, <b>Amount</b>, <b>Invoice number</b>, <b>Invoice date</b>, <b>Agreed by</b>, <b>Department</b> and <b>Description</b> are required (*); everything else is optional and tucked under “More details”.</p>
       <details style="margin:0 0 10px"><summary class="legend" style="cursor:pointer"><b>Faster: paste a list</b> — e.g. copied from a spreadsheet or email</summary>
-        <p class="hint" style="margin:6px 0">One line per request, in the same order as the PDFs below: <code>Payee, Amount, Invoice number, Agreed by, Department, Description</code> (commas or tabs). Fills the rows top to bottom; with no PDFs dropped, it creates rows without attachments.</p>
-        <textarea id="btPaste" placeholder="Thames Water, 245.60, INV-8812, Hannah, Facilities, Water bill Q4&#10;ABC Cleaning, 1,200.00, 10442, Tom, Church, December cleaning"></textarea>
+        <p class="hint" style="margin:6px 0">One line per request, in the same order as the PDFs below: <code>Payee, Amount, Invoice number, Invoice date, Agreed by, Department, Description</code> (commas or tabs). Fills the rows top to bottom; with no PDFs dropped, it creates rows without attachments.</p>
+        <textarea id="btPaste" placeholder="Thames Water, 245.60, INV-8812, 01/12/2026, Hannah, Facilities, Water bill Q4&#10;ABC Cleaning, 1,200.00, 10442, 05/12/2026, Tom, Church, December cleaning"></textarea>
         <div class="btnrow" style="margin:6px 0 0;gap:8px"><button class="btn" id="btPasteGo">Fill rows from list</button>
         <label class="legend">Agreed by for any blank rows <input id="btFillReq" list="dlReqby" style="width:150px"></label><button class="btn ghost" id="btFillReqGo">Apply</button></div>
       </details>
@@ -665,8 +665,8 @@ const S={sequence:[],aeRows:[],top:null,rec:null,topPages:[],recPages:[],matches
    the scattered dbg(...) calls remain harmless. */
 function dbg(){}
 /* Surface any JS error on screen (no console needed) + the version label. */
-const VERSION='v4.1';
-const VERSION_DATE='22 December 2026';
+const VERSION='v4.4';
+const VERSION_DATE='23 December 2026';
 const BUILD='Version '+VERSION+' ('+VERSION_DATE+')';
 window.addEventListener('error',e=>{try{const w=document.getElementById('libWarn');if(w){w.style.display='block';w.innerHTML='Script error: '+esc(e.message)+' — at '+esc((e.filename||'').split('/').pop())+':'+e.lineno+'. Tell me this message and I will fix it.';}}catch(_){}});
 window.addEventListener('DOMContentLoaded',()=>{
@@ -1844,8 +1844,8 @@ async function addApprovalPages(out,order,opts){
   const fmt=v=>v==null?'':'£'+v.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
   const clip=(s,w,f,sz)=>{s=pdfSafe(s);if(f.widthOfTextAtSize(s,sz)<=w)return s;while(s.length>1&&f.widthOfTextAtSize(s+'…',sz)>w)s=s.slice(0,-1);return s+'…';};
   // columns: # | Payee | Description | Department | Requested by | Date | Amount (right-aligned)
-  const cols=[{k:'n',w:22},{k:'payee',w:108},{k:'desc',w:132},{k:'dept',w:88},{k:'reqby',w:60},{k:'date',w:50},{k:'amt',w:55,right:true}];
-  const heads=['#','Payee','Description','Department','Requested by','Date','Amount'];
+  const cols=opts.cols||[{k:'n',w:22},{k:'payee',w:108},{k:'desc',w:132},{k:'dept',w:88},{k:'reqby',w:60},{k:'date',w:50},{k:'amt',w:55,right:true}];
+  const heads=opts.heads||['#','Payee','Description','Department','Requested by','Date','Amount'];
   const RH=14, FS=8, pages=[];
   let pg,y;
   const newPage=first=>{
@@ -2191,7 +2191,7 @@ const BT={items:[],seq:0};
 const BT_FIELDS=[
   {k:'payee',main:true,label:'Payee',req:true,dl:'dlPayee',ph:'Who is being paid'},
   {k:'amount',main:true,label:'Invoice amount (£)',req:true,ph:'0.00',mode:'decimal'},
-  {k:'date',label:'Invoice date',type:'date'},
+  {k:'date',main:true,req:true,label:'Invoice date',type:'date'},
   {k:'due',label:'Due date',type:'date'},
   {k:'ref',main:true,req:true,label:'Invoice number',ph:'e.g. INV-1234'},
   {k:'method',label:'BACS or cheque',ph:'BACS',dl:'dlMethod'},
@@ -2240,12 +2240,12 @@ function renderBt(){
     const card=document.createElement('div');card.className='lateitem '+(miss.length?'bad':'good');
     const th=document.createElement('div');th.className='lthumb';
     th.innerHTML=(it.thumb?'<img alt="request" title="View request">':'<div class="nothumb">no preview</div>')+'<div class="s">'+esc(it.fileName)+'<br>'+it.pageCount+' page'+(it.pageCount===1?'':'s')+(it.noText?'<br>scanned':'')+'</div>';
-    if(it.thumb)th.querySelector('img').onclick=()=>openLatePreview(it,idx);
+    if(it.thumb){const im=th.querySelector('img');im.src=it.thumb;im.onclick=()=>openLatePreview(it,idx);}if(false)th.querySelector('img').onclick=()=>openLatePreview(it,idx);
     card.appendChild(th);
     card.classList.add('btc');
     const fl=document.createElement('div');fl.className='lfields';
     const det=document.createElement('details');const extra=BT_FIELDS.filter(f=>!f.main&&it[f.k]).length;
-    det.innerHTML='<summary>More details (dates, BACS/cheque, bank)'+(extra?' · '+extra+' filled':'')+'</summary>';
+    det.innerHTML='<summary>More details (due date, BACS/cheque, bank)'+(extra?' · '+extra+' filled':'')+'</summary>';
     const more=document.createElement('div');more.className='more';det.appendChild(more);
     BT_FIELDS.forEach(f=>{
       const lb=document.createElement('label');if(f.wide)lb.className='wide';
@@ -2287,7 +2287,9 @@ wireDrop(document.getElementById('dropBt'),async files=>{
       let thumb=null;try{thumb=await renderThumb(doc.pages[0]._page);}catch(e){}
       const text=doc.pages.map(p=>p.text).join(' ');
       const noText=text.replace(/\s/g,'').length<20;if(noText)scanned++;
-      const g=noText?{}:btGuess(text);
+      const g0=noText?{}:btGuess(text);
+      let g1={};if(!noText){try{g1=await btLayoutRead(doc.pages[0]._page);}catch(e){}}
+      const g=Object.assign({},g0,g1);
       BT.items.push(Object.assign({id:++BT.seq,kind:'Bank transfer request',fileName:f.name,bytes,pageCount:doc.numPages,pdfPages:doc.pages.map(p=>p._page),thumb,noText,payee:'',amount:'',date:'',due:'',method:'',bank:'',reqby:'',desc:'',dept:'',ref:'',guessed:new Set(Object.keys(g))},g));
       added++;
     }catch(err){failed.push(f.name);}
@@ -2310,7 +2312,9 @@ async function buildBtPack(){
     const batch=(document.getElementById('btBatch').value||'').trim()||('Bank transfers '+todayStr);
     const dd=s=>{const m=(s||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+'/'+m[2]+'/'+m[1]:'';};
     await addApprovalPages(out,null,{
-      items:BT.items.map((it,n)=>({n:n+1,payee:it.payee.trim(),desc:[it.desc.trim(),it.ref.trim()?'(inv '+it.ref.trim()+')':'',it.method.trim()?'['+it.method.trim()+']':''].filter(Boolean).join(' '),dept:it.dept.trim(),reqby:it.reqby.trim(),date:dd(it.due)||dd(it.date),amt:btAmount(it)})),
+      items:BT.items.map((it,n)=>({n:n+1,payee:it.payee.trim(),ref:it.ref.trim(),date:dd(it.date),desc:it.desc.trim(),dept:it.dept.trim(),reqby:it.reqby.trim(),amt:btAmount(it)})),
+      cols:[{k:'n',w:20},{k:'payee',w:92},{k:'ref',w:58},{k:'date',w:52},{k:'desc',w:113},{k:'dept',w:72},{k:'reqby',w:56},{k:'amt',w:52,right:true}],
+      heads:['#','Payee','Invoice no.','Inv. date','Description','Department','Agreed by','Amount'],
       heading:'Bank transfers — Director approval',
       period:batch+' · prepared '+todayStr,
       approveText:'I approve the bank transfers listed above'
@@ -2439,11 +2443,90 @@ $('btPasteGo').onclick=()=>{
     let it=BT.items[i];
     if(!it){it={id:++BT.seq,kind:'Bank transfer request',fileName:'(no attachment)',bytes:null,pageCount:0,pdfPages:[],thumb:null,noText:false,payee:'',amount:'',date:'',due:'',method:'',bank:'',reqby:'',desc:'',dept:'',ref:'',guessed:new Set()};BT.items.push(it);made++;}
     const set=(k,v)=>{if(v!=null&&String(v).trim()){it[k]=String(v).trim();it.guessed.delete(k);}};
-    set('payee',c[0]);if(c[1]!=null)set('amount',String(c[1]).replace(/[£,\s]/g,''));set('ref',c[2]);set('reqby',c[3]);set('dept',c[4]);set('desc',c.slice(5).join(', '));
+    set('payee',c[0]);if(c[1]!=null)set('amount',String(c[1]).replace(/[£,\s]/g,''));set('ref',c[2]);{const m=String(c[3]||'').match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/);if(m)set('date',(m[3].length===2?'20'+m[3]:m[3])+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'));}set('reqby',c[4]);set('dept',c[5]);set('desc',c.slice(6).join(', '));
   });
   $('btInfo').innerHTML='<span class="tag ok">filled '+lines.length+' row'+(lines.length===1?'':'s')+' from list</span>'+(made?' <span class="tag warn">'+made+' without a PDF attached</span>':'');
   renderBt();
 };
 $('btFillReqGo').onclick=()=>{const v=$('btFillReq').value.trim();if(!v)return;BT.items.forEach(it=>{if(!String(it.reqby||'').trim())it.reqby=v;});renderBt();};
 })();
+</script>
+<script>
+// v4.4 — layout-aware reading of the Payment Request Form.
+// 1) Fillable PDF boxes are read exactly by name. 2) Otherwise each label's value is taken from the text
+// to its right on the same line (Excel/Word saved as PDF), or directly below it — never from another label.
+async function btLayoutRead(page){
+  const g={};
+  const LBL=[
+    ['due',/^due\s*date\b/i],['payee',/^payee\b/i],['amount',/^invoice\s*amount\b/i],['date',/^invoice\s*date\b/i],
+    ['ref',/^invoice\s*(number|no\.?|num)\b/i],['reqby',/^agreed\s*by\b/i],['_auth',/^authori[sz]ed\s*by\b/i],
+    ['bank',/^address\b/i],['method',/^payment\s*by\b/i],['_details',/^details\b/i],['_date',/^date\b/i],['_acc',/^for\s*accounts/i],
+    ['_desc',/^description\b/i],['_dept',/^department\b/i],['_amt',/^amount\b/i],['_please',/^\(?please\b/i],['_if',/^\(if\b/i]
+  ];
+  const isLabel=s=>LBL.some(([,re])=>re.test(s.trim()));
+  const dt=s=>{const m=String(s||'').match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/);if(m){const y=m[3].length===2?'20'+m[3]:m[3];return y+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');}
+    const d=new Date(s);return isNaN(d)?'':d.toISOString().slice(0,10);};
+  const amt=s=>{const m=String(s||'').replace(/,/g,'').match(/-?\d+(?:\.\d{1,2})?/);return m?m[0]:'';};
+  const clean=s=>String(s||'').replace(/^[\s:£\-–]+/,'').replace(/[\s:]+$/,'').trim();
+  const put=(k,v)=>{v=clean(v);if(!v||k[0]==='_'||g[k])return;
+    if(k==='amount'){v=amt(v);if(!v||+v<=0)return;}
+    else if(k==='date'||k==='due'){v=dt(v);if(!v)return;}
+    else if(k==='ref'){if(!/\d/.test(v)||isLabel(v))return;}
+    else if(k==='method'){const m=v.match(/bacs|cheque|check/i);if(!m)return;v=/bacs/i.test(m[0])?'BACS':'Cheque';}
+    else if(isLabel(v))return;
+    g[k]=v;};
+
+  // 1) Fillable form boxes
+  try{
+    const ann=await page.getAnnotations();
+    const map=[['payee',/payee/i],['amount',/inv.*amount|^amount/i],['date',/inv.*date/i],['due',/due/i],['ref',/inv.*(num|no)|ref/i],
+      ['reqby',/agreed|request/i],['dept',/dep/i],['desc',/desc|detail/i],['bank',/address|bank/i],['method',/bacs|cheque|method/i]];
+    ann.filter(a=>a.fieldName&&a.fieldValue!=null&&String(a.fieldValue).trim()&&a.fieldValue!=='Off').forEach(a=>{
+      const hit=map.find(([,re])=>re.test(a.fieldName));if(hit)put(hit[0],String(a.fieldValue));});
+  }catch(e){}
+
+  // 2) Text positions
+  const tc=await page.getTextContent();
+  const items=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({s:i.str.trim(),x:i.transform[4],y:i.transform[5],w:i.width||0}));
+  // group into lines (same baseline ±3pt), top to bottom, left to right
+  items.sort((a,b)=>b.y-a.y||a.x-b.x);
+  const lines=[];items.forEach(it=>{const L=lines.find(l=>Math.abs(l.y-it.y)<=3);if(L)L.items.push(it);else lines.push({y:it.y,items:[it]});});
+  lines.forEach(l=>l.items.sort((a,b)=>a.x-b.x));
+  // Split items that contain both a label and its value, e.g. "Payee: Thames Water"
+  lines.forEach(l=>{const out=[];l.items.forEach(it=>{
+    const m=it.s.match(/^(due date|payee|invoice amount|invoice date|invoice (?:number|no\.?)|agreed by|authori[sz]ed by|address|date)\s*:\s*(.+)$/i);
+    if(m){const lw=it.w*(m[1].length+1)/it.s.length;out.push({s:m[1],x:it.x,y:it.y,w:lw});out.push({s:m[2],x:it.x+lw+2,y:it.y,w:it.w-lw});}else out.push(it);});l.items=out;});
+
+  const labelOf=s=>{const t=s.trim();for(const [k,re] of LBL){if(re.test(t)&&t.replace(re,'').replace(/[\s:?()a-z]*$/i,'').length===0)return k;}return null;};
+  lines.forEach((l,li)=>{
+    l.items.forEach((it,ii)=>{
+      const k=labelOf(it.s);if(!k||k[0]==='_')return;
+      // same line, to the right, up to the next label
+      const right=[];for(let j=ii+1;j<l.items.length;j++){if(labelOf(l.items[j].s))break;right.push(l.items[j].s);}
+      let v=right.join(' ');
+      if(k==='method'){v=l.items.map(x=>x.s).join(' ').replace(/payment by bacs or cheque\??\s*(\(please circle\))?/i,'');}
+      if(!clean(v)||(k!=='method'&&isLabel(v))){
+        // value directly below, roughly under the label (within 30pt)
+        const nx=lines[li+1];if(nx&&l.y-nx.y<30){const below=nx.items.filter(b=>b.x>=it.x-20&&b.x<it.x+260&&!labelOf(b.s));
+          if(below.length&&!nx.items.some(b=>labelOf(b.s)&&b.x<it.x+40&&b.x>it.x-20))v=below.map(b=>b.s).join(' ');}
+      }
+      if(k==='bank'){ // address / bank details can run over several lines
+        const extra=[];for(let j=li+1;j<lines.length&&j<=li+4;j++){const ln=lines[j];if(ln.items.some(b=>labelOf(b.s)))break;
+          const t=ln.items.filter(b=>b.x>=it.x-20).map(b=>b.s).join(' ');if(/^\(if payment/i.test(t))continue;if(t)extra.push(t);}
+        v=[v,...extra].filter(Boolean).join(', ');
+      }
+      put(k,v);
+    });
+  });
+
+  // Details table: header "Description | Department | Amount", values in the rows beneath, by column
+  const hi=lines.findIndex(l=>l.items.some(i=>/^description$/i.test(i.s))&&l.items.some(i=>/^department$/i.test(i.s)));
+  if(hi>=0){const H=lines[hi].items;const cx=re=>{const h=H.find(i=>re.test(i.s));return h?h.x:null;};
+    const xd=cx(/^description$/i),xp=cx(/^department$/i),xa=cx(/^amount$/i);const desc=[],dept=[],am=[];
+    for(let j=hi+1;j<lines.length&&j<=hi+6;j++){const ln=lines[j];if(ln.items.some(b=>labelOf(b.s)))break;
+      ln.items.forEach(b=>{const c=b.x+b.w/2;const ds=[[desc,xd],[dept,xp],[am,xa]].filter(p=>p[1]!=null).map(p=>[p[0],Math.abs(c-p[1])]);
+        if(!ds.length)return;ds.sort((p,q)=>p[1]-q[1]);ds[0][0].push(b.s);});}
+    put('desc',desc.join(' '));put('dept',dept.join(' '));if(!g.amount&&am.length)put('amount',am[am.length-1]);}
+  return g;
+}
 </script>
