@@ -267,6 +267,22 @@ function loadFirst(urls,test,cb){
   .lateitem .lfields input.miss{border-color:var(--bad);background:#fbf1ef}
   .lateitem .lfields .gh{font-size:10.5px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--warn)}
   .lateitem .lside{display:flex;flex-direction:column;gap:6px;flex:none}
+  .step.bt{margin-left:6px}
+.toolpick{display:flex;align-items:center}
+.toolpick select{font-family:var(--serif);font-size:22px;font-weight:600;letter-spacing:.2px;color:var(--paper);
+  background:rgba(255,255,255,.07) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8'><path d='M1 1.5l5 5 5-5' fill='none' stroke='%23b3892f' stroke-width='2' stroke-linecap='round'/></svg>") no-repeat right 14px center;
+  border:1px solid rgba(179,137,47,.55);border-radius:12px;padding:6px 40px 7px 14px;cursor:pointer;appearance:none;-webkit-appearance:none;max-width:100%;transition:background-color .15s,border-color .15s}
+.toolpick select:hover{background-color:rgba(255,255,255,.13);border-color:var(--gold)}
+.toolpick select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.toolpick select option{color:var(--ink);background:#fff;font-family:system-ui,sans-serif;font-size:14px;font-weight:500}
+.lateitem.btc{padding:8px 10px;gap:10px;align-items:flex-start}
+.lateitem.btc .lthumb{width:44px}.lateitem.btc .lthumb img{width:44px;height:58px}.lateitem.btc .lthumb .s{display:none}
+.lateitem.btc .lfields{grid-template-columns:2fr 1fr 1.1fr 1.2fr 1.4fr 2.2fr}
+.lateitem.btc details{grid-column:1/-1;font-size:12px}.lateitem.btc details summary{cursor:pointer;color:var(--mut)}
+.lateitem.btc details .more{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 12px;margin-top:4px}
+.lateitem.btc .lside{flex-direction:row;gap:4px;align-items:center}
+@media (max-width:900px){.lateitem.btc .lfields{grid-template-columns:1fr 1fr}}
+#btPaste{width:100%;min-height:90px;font-family:var(--mono);font-size:12px;box-sizing:border-box}body.payrun .steps,body.payrun details.guide{display:none}
 </style>
 </head>
 <body>
@@ -296,8 +312,8 @@ function loadFirst(urls,test,cb){
       </svg>
     </span>
     <div class="brandtext">
-      <h1>Topsheet &amp; Receipt Organiser</h1>
-      <p class="byline">Created by Hyman Tang <span id="verTag" class="vertag">v3.2</span></p>
+      <h1 class="toolpick"><select id="toolSel" title="Switch tool"><option value="org">Topsheet &amp; Receipt Organiser</option><option value="pay">Payment run</option></select></h1>
+      <p class="byline">Created by Hyman Tang <span id="verTag" class="vertag">v4.1</span></p>
     </div>
   </div>
 </header>
@@ -335,6 +351,8 @@ function loadFirst(urls,test,cb){
         <li>Press <b>Build late-additions pack</b>: a separate approval sheet for just these items, then each new topsheet followed by its receipt. The original signed pack stays untouched.</li>
         <li>Download the <b>Sage CSV for late items</b> so only the new rows are imported.</li>
       </ol>
+      <h3>£ Payment run (weekly bank transfers)</h3>
+      <p>Switch to it with the drop-down in the title at the top. It's a separate page; Steps 1–4 aren't needed. Bookmark it by adding <code>#payment-run</code> to the link.</p>
     </div>
   </details>
 
@@ -519,7 +537,7 @@ function loadFirst(urls,test,cb){
       <p class="hint">These fields go onto the topsheet exactly as they appear on your normal ones. <b>*</b> = required. Department and nominal code suggest values you've used before; picking a department fills its usual code.</p>
       <div class="kpis" id="lateKpis"></div>
       <div id="lateList" class="latelist"></div>
-      <datalist id="dlPayee"></datalist><datalist id="dlDept"></datalist><datalist id="dlAcct"></datalist><datalist id="dlReqby"></datalist>
+      <datalist id="dlPayee"></datalist><datalist id="dlMethod"><option value="BACS"><option value="Cheque"></datalist><datalist id="dlDept"></datalist><datalist id="dlAcct"></datalist><datalist id="dlReqby"></datalist>
     </div>
 
     <div class="card" style="margin-top:16px">
@@ -538,6 +556,54 @@ function loadFirst(urls,test,cb){
         <span id="lateMsg"></span>
       </div>
       <div id="lateWarn"></div>
+    </div>
+  </section>
+
+  <!-- BANK TRANSFERS (v3.3) -->
+  <section class="panel" data-panel="6">
+    <div class="card">
+      <h2>Payment run — weekly bank transfer approval pack</h2>
+      <p class="hint" style="margin:2px 0 10px">Separate from the credit card steps. Drop each staff request (form + invoice in one PDF), check the details, and build one pack: <b>a single approval sheet</b> listing every transfer with the total, followed by each request PDF unchanged. The director signs once instead of on every form.</p>
+      <details class="prguide" style="margin:0 0 10px"><summary class="legend" style="cursor:pointer"><b>How to use Payment run</b></summary><ol style="margin:6px 0 0 18px;font-size:13px;line-height:1.5">
+        <li>Type a <b>batch label</b> (e.g. the week).</li>
+        <li><b>Drop the request PDFs</b>, one per request with the form and invoice together. Typed forms pre-fill fields marked “check”; scanned ones are flagged for you to fill in.</li>
+        <li>Fill in the required fields for each row: <b>Payee, Amount, Invoice number, Agreed by, Department, Description</b>. Dates, BACS/cheque and bank details are optional under “More details”. Click a thumbnail to view the request.</li>
+        <li><b>Faster for big runs:</b> use “Paste a list” (one line per request, same order as the PDFs) and “Agreed by for any blank rows”.</li>
+        <li>Check the approver name and title, then <b>Build bank transfer approval pack</b>: one approval sheet with the total, followed by each request PDF unchanged. The director signs once.</li>
+      </ol></details>
+      <label class="legend">Batch label<br><input id="btBatch" type="text" placeholder="e.g. Bank transfers w/c 21 Dec 26" style="width:260px"></label>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>1 · Add the requests</h2>
+      <p class="hint">One PDF = one request (form + invoice together). Typed PDFs are read to pre-fill the amount and any labelled fields (marked “check”); scanned/handwritten ones you fill in yourself.</p>
+      <div class="filedrop" id="dropBt"><strong>Drop request PDFs (select multiple)</strong><br>or click to choose</div>
+      <div id="btInfo" class="legend" style="margin-top:6px"></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>2 · Check each request</h2>
+      <p class="hint">Click the thumbnail to view the full request. <b>Payee</b>, <b>Amount</b>, <b>Invoice number</b>, <b>Agreed by</b>, <b>Department</b> and <b>Description</b> are required (*); everything else is optional and tucked under “More details”.</p>
+      <details style="margin:0 0 10px"><summary class="legend" style="cursor:pointer"><b>Faster: paste a list</b> — e.g. copied from a spreadsheet or email</summary>
+        <p class="hint" style="margin:6px 0">One line per request, in the same order as the PDFs below: <code>Payee, Amount, Invoice number, Agreed by, Department, Description</code> (commas or tabs). Fills the rows top to bottom; with no PDFs dropped, it creates rows without attachments.</p>
+        <textarea id="btPaste" placeholder="Thames Water, 245.60, INV-8812, Hannah, Facilities, Water bill Q4&#10;ABC Cleaning, 1,200.00, 10442, Tom, Church, December cleaning"></textarea>
+        <div class="btnrow" style="margin:6px 0 0;gap:8px"><button class="btn" id="btPasteGo">Fill rows from list</button>
+        <label class="legend">Agreed by for any blank rows <input id="btFillReq" list="dlReqby" style="width:150px"></label><button class="btn ghost" id="btFillReqGo">Apply</button></div>
+      </details>
+      <div class="kpis" id="btKpis"></div>
+      <div id="btList" class="latelist"></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>3 · Build the pack</h2>
+      <div class="btnrow" style="margin:0 0 10px;gap:12px">
+        <label class="legend">Approver name<br><input data-sync="apprName" type="text" placeholder="Approver's full name" style="width:200px"></label>
+        <label class="legend">Title / position<br><input data-sync="apprTitle" type="text" style="width:200px"></label>
+        <label class="legend">Organisation<br><input data-sync="apprOrg" type="text" style="width:180px"></label>
+      </div>
+      <div class="btnrow">
+        <button class="btn go" id="btBuild">Build bank transfer approval pack (PDF)</button>
+        <button class="btn ghost" id="btClear">Clear requests</button>
+        <span id="btMsg"></span>
+      </div>
+      <div id="btWarn"></div>
     </div>
   </section>
 
@@ -599,7 +665,7 @@ const S={sequence:[],aeRows:[],top:null,rec:null,topPages:[],recPages:[],matches
    the scattered dbg(...) calls remain harmless. */
 function dbg(){}
 /* Surface any JS error on screen (no console needed) + the version label. */
-const VERSION='v3.2';
+const VERSION='v4.1';
 const VERSION_DATE='22 December 2026';
 const BUILD='Version '+VERSION+' ('+VERSION_DATE+')';
 window.addEventListener('error',e=>{try{const w=document.getElementById('libWarn');if(w){w.style.display='block';w.innerHTML='Script error: '+esc(e.message)+' — at '+esc((e.filename||'').split('/').pop())+':'+e.lineno+'. Tell me this message and I will fix it.';}}catch(_){}});
@@ -610,7 +676,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 
 /* ---- step nav ---- */
 const steps=[...document.querySelectorAll('.step')],panels=[...document.querySelectorAll('.panel')];
-function goStep(n){steps.forEach(s=>{const k=+s.dataset.step;s.classList.toggle('active',k===n);s.classList.toggle('done',n<=4&&k<n);});panels.forEach(p=>p.classList.toggle('active',+p.dataset.panel===n));if(n===5&&typeof lateEnter==='function')lateEnter();window.scrollTo(0,0);}
+function goStep(n){steps.forEach(s=>{const k=+s.dataset.step;s.classList.toggle('active',k===n);s.classList.toggle('done',n<=4&&k<n);});panels.forEach(p=>p.classList.toggle('active',+p.dataset.panel===n));if(n===5&&typeof lateEnter==='function')lateEnter();if(n===6&&typeof btEnter==='function')btEnter();window.scrollTo(0,0);}
 steps.forEach(s=>s.addEventListener('click',()=>goStep(+s.dataset.step)));
 
 /* ---- parsing helpers (shared with sandbox build) ---- */
@@ -1937,7 +2003,7 @@ function lateEnter(){
 /* v3.1: view a late receipt in the same pop-up as Verify (fit / Zoom, multi-page scroll). */
 async function openLatePreview(it,idx){
   const body=pvOpen();
-  pvTitle('Late receipt '+(idx+1)+' · '+it.fileName+(it.pageCount>1?' · '+it.pageCount+' pages — scroll':''));
+  pvTitle((it.kind||'Late receipt')+' '+(idx+1)+' · '+it.fileName+(it.pageCount>1?' · '+it.pageCount+' pages — scroll':''));
   const col=document.createElement('div');col.className='pvcol';body.appendChild(col);
   const scroll=document.createElement('div');scroll.className='pvscroll';col.appendChild(scroll);
   try{
@@ -2117,6 +2183,150 @@ document.getElementById('lateClear').addEventListener('click',()=>{
   LATE.items=[];document.getElementById('lateRecInfo').innerHTML='';document.getElementById('lateWarn').innerHTML='';document.getElementById('lateMsg').innerHTML='';renderLate();
 });
 
+/* ---- Bank transfers (v3.3) ----
+   Weekly batch of staff transfer requests (form + invoice in one PDF each).
+   Details are pre-filled where the PDF has readable text, otherwise typed.
+   Output: one approval sheet for the batch, then each request PDF unchanged. */
+const BT={items:[],seq:0};
+const BT_FIELDS=[
+  {k:'payee',main:true,label:'Payee',req:true,dl:'dlPayee',ph:'Who is being paid'},
+  {k:'amount',main:true,label:'Invoice amount (£)',req:true,ph:'0.00',mode:'decimal'},
+  {k:'date',label:'Invoice date',type:'date'},
+  {k:'due',label:'Due date',type:'date'},
+  {k:'ref',main:true,req:true,label:'Invoice number',ph:'e.g. INV-1234'},
+  {k:'method',label:'BACS or cheque',ph:'BACS',dl:'dlMethod'},
+  {k:'reqby',main:true,req:true,label:'Agreed by (requester)',dl:'dlReqby',ph:'Staff member'},
+  {k:'dept',main:true,req:true,label:'Department',dl:'dlDept',ph:'e.g. Love Marylebone'},
+  {k:'desc',main:true,req:true,label:'Description (details)',wide:true,ph:'What it is for'},
+  {k:'bank',label:'Bank details / address',wide:true,ph:'Sort code & account (BACS) or address (cheque)'}
+];
+function btAmount(it){const v=parseFloat(String(it.amount||'').replace(/[£,\s]/g,''));return isNaN(v)?null:v;}
+function btMissing(it){const m=BT_FIELDS.filter(f=>f.req&&!String(it[f.k]||'').trim()).map(f=>f.k);const a=btAmount(it);if(!m.includes('amount')&&(a==null||a<=0))m.push('amount');return m;}
+// Best-effort read of "Label: value" lines on typed forms.
+function btGuess(text){
+  const t=' '+text.replace(/\s+/g,' ')+' ';const g={};
+  const grab=(re)=>{const m=t.match(re);return m?m[1].trim().replace(/[\s,:;-]+$/,''):'';};
+  // Labels from the St Mary's Payment Request Form.
+  const stop='(?=\\s+(?:due date|payee|invoice amount|invoice date|invoice number|details|description|department|amount|payment by|address|agreed by|authorised by|date|for accounts)\\b|$)';
+  const dt=s=>{const m=(s||'').match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/);if(!m)return '';const y=m[3].length===2?'20'+m[3]:m[3];return y+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');};
+  g.payee=grab(new RegExp('payee\\s*:?\\s*(.{2,60}?)'+stop,'i'));
+  g.reqby=grab(new RegExp('agreed by\\s*:?\\s*(?!authorised)(.{2,40}?)'+stop,'i'));
+  // Invoice number: must contain a digit and not be another label (e.g. "Agreed"). Checks the form first, then the attached invoice.
+  {const re=/(?:invoice|inv)\s*(?:number|no\.?|num|#|ref(?:erence)?)\s*[:.#]?\s*([A-Z0-9][A-Z0-9\/\-\.]{0,24})/gi;let m;
+   while((m=re.exec(t))){const v=m[1].replace(/[.\-\/]+$/,'');if(/\d/.test(v)&&!/^(agreed|authori|details|date|payee|amount)/i.test(v)){g.ref=v;break;}}}
+  g.date=dt(grab(/invoice date\s*:?\s*(\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4})/i));
+  g.due=dt(grab(/due date\s*:?\s*(\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4})/i));
+  const pm=t.match(/payment by\s+(bacs|cheque)/i);if(pm)g.method=pm[1].toUpperCase()==='BACS'?'BACS':'Cheque';
+  const ds=grab(/description\s+department\s+amount\s+(.{3,120}?)(?=\s+payment by\b|$)/i);
+  if(ds){g.desc=ds.replace(/£?\s*\d[\d,]*\.\d{2}\s*$/,'').trim();}
+  g.bank=grab(new RegExp('address\\s*:?\\s*(?:\\(if payment by cheque\\))?\\s*(.{4,120}?)'+stop,'i'));
+  const am=t.match(/invoice amount\s*:?\s*£?\s*([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?|[0-9]+(?:\.[0-9]{1,2})?)/i)||t.match(/(?:amount|total)[^£0-9]{0,25}£?\s*([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{2})|[0-9]+\.[0-9]{2})/i);
+  if(am)g.amount=parseFloat(am[1].replace(/,/g,'')).toFixed(2);
+  else{const tots=receiptTotals(text);if(tots.length)g.amount=Math.max(...tots).toFixed(2);}
+  Object.keys(g).forEach(k=>{if(!g[k])delete g[k];});
+  return g;
+}
+function btEnter(){fillLateDatalists();renderBt();}
+function renderBtKpis(){
+  const n=BT.items.length,tot=BT.items.reduce((s,it)=>s+(btAmount(it)||0),0),ready=BT.items.filter(it=>!btMissing(it).length).length;
+  document.getElementById('btKpis').innerHTML=n?kpi(n,'requests')+kpi(fmtAmt(tot),'total')+kpi(ready+' / '+n,'ready'):'';
+}
+function renderBt(){
+  const list=document.getElementById('btList');
+  if(!BT.items.length){list.innerHTML='<div class="msg">No requests yet — drop them in section 1.</div>';renderBtKpis();return;}
+  list.innerHTML='';
+  BT.items.forEach((it,idx)=>{
+    const miss=btMissing(it);
+    const card=document.createElement('div');card.className='lateitem '+(miss.length?'bad':'good');
+    const th=document.createElement('div');th.className='lthumb';
+    th.innerHTML=(it.thumb?'<img alt="request" title="View request">':'<div class="nothumb">no preview</div>')+'<div class="s">'+esc(it.fileName)+'<br>'+it.pageCount+' page'+(it.pageCount===1?'':'s')+(it.noText?'<br>scanned':'')+'</div>';
+    if(it.thumb)th.querySelector('img').onclick=()=>openLatePreview(it,idx);
+    card.appendChild(th);
+    card.classList.add('btc');
+    const fl=document.createElement('div');fl.className='lfields';
+    const det=document.createElement('details');const extra=BT_FIELDS.filter(f=>!f.main&&it[f.k]).length;
+    det.innerHTML='<summary>More details (dates, BACS/cheque, bank)'+(extra?' · '+extra+' filled':'')+'</summary>';
+    const more=document.createElement('div');more.className='more';det.appendChild(more);
+    BT_FIELDS.forEach(f=>{
+      const lb=document.createElement('label');if(f.wide)lb.className='wide';
+      lb.textContent=f.label+(f.req?' *':'');
+      const inp=document.createElement('input');inp.type=f.type||'text';inp.value=it[f.k]||'';
+      if(f.ph)inp.placeholder=f.ph;if(f.dl)inp.setAttribute('list',f.dl);if(f.mode)inp.inputMode=f.mode;
+      if(miss.includes(f.k))inp.classList.add('miss');
+      inp.addEventListener('input',()=>{
+        it[f.k]=inp.value;it.guessed.delete(f.k);
+        const gh=lb.querySelector('.gh');if(gh)gh.remove();
+        inp.classList.toggle('miss',f.req&&btMissing(it).includes(f.k));
+        card.className='lateitem '+(btMissing(it).length?'bad':'good');renderBtKpis();
+      });
+      lb.appendChild(inp);
+      if(it.guessed.has(f.k)){const g=document.createElement('span');g.className='gh';g.textContent='read from PDF — check';lb.appendChild(g);}
+      (f.main?fl:more).appendChild(lb);
+    });
+    fl.appendChild(det);
+    card.appendChild(fl);
+    const side=document.createElement('div');side.className='lside';
+    side.innerHTML='<span style="font-family:var(--mono);font-size:12px;background:var(--ink);color:#fff;border-radius:6px;padding:2px 7px;text-align:center">'+(idx+1)+'</span>';
+    const mk=(t,cls,fn,dis)=>{const b=document.createElement('button');b.className='chip '+(cls||'');b.textContent=t;b.disabled=!!dis;b.onclick=fn;side.appendChild(b);};
+    mk('▲','',()=>{[BT.items[idx-1],BT.items[idx]]=[BT.items[idx],BT.items[idx-1]];renderBt();},idx===0);
+    mk('▼','',()=>{[BT.items[idx+1],BT.items[idx]]=[BT.items[idx],BT.items[idx+1]];renderBt();},idx===BT.items.length-1);
+    mk('Remove','unmatch',()=>{BT.items.splice(idx,1);renderBt();});
+    card.appendChild(side);list.appendChild(card);
+  });
+  renderBtKpis();
+}
+wireDrop(document.getElementById('dropBt'),async files=>{
+  const info=document.getElementById('btInfo');
+  if(!window.pdfjsLib){info.innerHTML='<span class="tag bad">PDF library not loaded — check your internet connection and reload.</span>';return;}
+  files.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+  info.innerHTML='<span class="tag">reading '+files.length+' file(s)…</span>';
+  let added=0,scanned=0;const failed=[];
+  for(const f of files){
+    try{
+      const bytes=await readFile(f);const doc=await loadPdf(bytes);
+      let thumb=null;try{thumb=await renderThumb(doc.pages[0]._page);}catch(e){}
+      const text=doc.pages.map(p=>p.text).join(' ');
+      const noText=text.replace(/\s/g,'').length<20;if(noText)scanned++;
+      const g=noText?{}:btGuess(text);
+      BT.items.push(Object.assign({id:++BT.seq,kind:'Bank transfer request',fileName:f.name,bytes,pageCount:doc.numPages,pdfPages:doc.pages.map(p=>p._page),thumb,noText,payee:'',amount:'',date:'',due:'',method:'',bank:'',reqby:'',desc:'',dept:'',ref:'',guessed:new Set(Object.keys(g))},g));
+      added++;
+    }catch(err){failed.push(f.name);}
+  }
+  info.innerHTML='<span class="tag ok">'+added+' request'+(added===1?'':'s')+' added</span>'+(scanned?' <span class="tag warn">'+scanned+' scanned — fill in by hand</span>':'')+(failed.length?' <span class="tag bad">could not read: '+esc(failed.join(', '))+'</span>':'');
+  renderBt();
+},true);
+async function buildBtPack(){
+  const msg=document.getElementById('btMsg'),warn=document.getElementById('btWarn');
+  if(!window.PDFLib){msg.innerHTML='<span class="tag bad">PDF library not loaded</span>';return;}
+  if(!BT.items.length){warn.innerHTML='<div class="msg err">Add at least one request first.</div>';return;}
+  const bad=BT.items.map((it,i)=>({i:i+1,m:btMissing(it)})).filter(x=>x.m.length);
+  if(bad.length){const nm=k=>(BT_FIELDS.find(f=>f.k===k)||{}).label||k;
+    warn.innerHTML='<div class="msg err">Fill in the required fields first: '+bad.map(x=>'<b>#'+x.i+'</b> ('+x.m.map(nm).join(', ')+')').join('; ')+'.</div>';renderBt();return;}
+  if(!(document.getElementById('apprName').value||'').trim()){warn.innerHTML='<div class="msg err">Enter the approver’s name in section 3.</div>';return;}
+  warn.innerHTML='';msg.innerHTML='<span class="tag">building…</span>';
+  try{
+    const {PDFDocument}=PDFLib;const out=await PDFDocument.create();
+    const d=new Date(),todayStr=String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
+    const batch=(document.getElementById('btBatch').value||'').trim()||('Bank transfers '+todayStr);
+    const dd=s=>{const m=(s||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+'/'+m[2]+'/'+m[1]:'';};
+    await addApprovalPages(out,null,{
+      items:BT.items.map((it,n)=>({n:n+1,payee:it.payee.trim(),desc:[it.desc.trim(),it.ref.trim()?'(inv '+it.ref.trim()+')':'',it.method.trim()?'['+it.method.trim()+']':''].filter(Boolean).join(' '),dept:it.dept.trim(),reqby:it.reqby.trim(),date:dd(it.due)||dd(it.date),amt:btAmount(it)})),
+      heading:'Bank transfers — Director approval',
+      period:batch+' · prepared '+todayStr,
+      approveText:'I approve the bank transfers listed above'
+    });
+    for(const it of BT.items){if(!it.bytes)continue;const src=await PDFDocument.load(it.bytes.slice(0),{ignoreEncryption:true});(await out.copyPages(src,src.getPageIndices())).forEach(p=>out.addPage(p));}
+    downloadBytes(await out.save(),batch.replace(/[\/\\:]/g,'-')+' approval pack.pdf','application/pdf');
+    msg.innerHTML='<span class="tag ok">Pack built — '+BT.items.length+' request'+(BT.items.length===1?'':'s')+', check downloads</span>';
+  }catch(err){msg.innerHTML='<span class="tag bad">Could not build: '+esc(err.message)+'</span>';}
+}
+document.getElementById('btBuild').addEventListener('click',buildBtPack);
+document.getElementById('btClear').addEventListener('click',()=>{
+  if(!BT.items.length)return;
+  if(!confirm('Remove all '+BT.items.length+' request(s) and what you typed for them?'))return;
+  BT.items=[];['btInfo','btWarn','btMsg'].forEach(i=>document.getElementById(i).innerHTML='');renderBt();
+});
+
 /* ---- Full-screen PDF preview ----
    Receipt view shows the WHOLE page (fit) by default, with a Zoom toggle for
    detail; multi-page receipts stack and scroll. Verify shows the topsheet and
@@ -2212,3 +2422,28 @@ document.addEventListener('keydown',e=>{if(document.getElementById('previewModal
 </script>
 </body>
 </html>
+<script>
+(function(){const sel=document.getElementById('toolSel');if(!sel)return;
+function show(v){document.body.classList.toggle('payrun',v==='pay');document.title=v==='pay'?'Payment run':'Topsheet & Receipt Organiser';if(v==='pay')goStep(6);else goStep(1);try{localStorage.setItem('tro_tool',v);}catch(e){}if(location.hash!==(v==='pay'?'#payment-run':''))history.replaceState(null,'',v==='pay'?'#payment-run':location.pathname);}
+sel.addEventListener('change',()=>show(sel.value));
+const start=location.hash==='#payment-run'?'pay':(localStorage.getItem('tro_tool')||'org');sel.value=start;if(start==='pay')show('pay');})();
+</script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+function splitLine(l){if(l.includes('\t'))return l.split('\t').map(s=>s.trim());return l.replace(/(\d),(\d{3})(?!\d)/g,'$1$2').split(',').map(s=>s.trim());}
+$('btPasteGo').onclick=()=>{
+  const lines=$('btPaste').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  if(!lines.length)return;let made=0;
+  lines.forEach((l,i)=>{const c=splitLine(l);if(!c.length)return;
+    let it=BT.items[i];
+    if(!it){it={id:++BT.seq,kind:'Bank transfer request',fileName:'(no attachment)',bytes:null,pageCount:0,pdfPages:[],thumb:null,noText:false,payee:'',amount:'',date:'',due:'',method:'',bank:'',reqby:'',desc:'',dept:'',ref:'',guessed:new Set()};BT.items.push(it);made++;}
+    const set=(k,v)=>{if(v!=null&&String(v).trim()){it[k]=String(v).trim();it.guessed.delete(k);}};
+    set('payee',c[0]);if(c[1]!=null)set('amount',String(c[1]).replace(/[£,\s]/g,''));set('ref',c[2]);set('reqby',c[3]);set('dept',c[4]);set('desc',c.slice(5).join(', '));
+  });
+  $('btInfo').innerHTML='<span class="tag ok">filled '+lines.length+' row'+(lines.length===1?'':'s')+' from list</span>'+(made?' <span class="tag warn">'+made+' without a PDF attached</span>':'');
+  renderBt();
+};
+$('btFillReqGo').onclick=()=>{const v=$('btFillReq').value.trim();if(!v)return;BT.items.forEach(it=>{if(!String(it.reqby||'').trim())it.reqby=v;});renderBt();};
+})();
+</script>
